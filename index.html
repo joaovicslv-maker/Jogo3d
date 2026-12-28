@@ -7387,7 +7387,8 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             });
             return { raiz, nos, maoD, n: o => par.get(o), skin: 'padrao' };
         }
-        const remoto = montaCorpo();
+        let remoto = montaCorpo();
+        const corposSala = [remoto, montaCorpo(), montaCorpo(), montaCorpo()];
 
         const r3 = v => Math.round(v * 1000) / 1000;
         function pose() {
@@ -7427,6 +7428,9 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         const linha = new THREE.Line3(), perto = new THREE.Vector3(), centro = new THREE.Vector3();
         const vivoRemoto = () => mp.on && remoto.raiz.visible;
         function mpAcerta(de, b) {
+            return mp.sala ? mp.on && salaAcerta(de, b) : acertaUm(de, b);
+        }
+        function acertaUm(de, b) {
             if (!vivoRemoto() || b.remoto) return false;
             linha.set(de, b.mesh.position);
             for (const [no, raio, sobe, mult] of HITS) {
@@ -7533,9 +7537,9 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         // --- tela do duelo ---
         const caixaMP = document.createElement('div');
         caixaMP.id = 'mp';
-        caixaMP.innerHTML = '<div id="mp-menu"><button type="button" data-a="criar">⚔️ Criar duelo</button><button type="button" data-a="coop">🧟 Zumbi em dupla</button><button type="button" data-a="entrar">Entrar com código</button><button type="button" data-a="bot">🤖 Lutar contra bot</button></div>' +
+        caixaMP.innerHTML = '<div id="mp-menu"><button type="button" data-a="sala">👥 Criar sala (até 5)</button><button type="button" data-a="sala-entrar">Entrar na sala</button><br><button type="button" data-a="criar">⚔️ Criar duelo</button><button type="button" data-a="coop">🧟 Zumbi em dupla</button><button type="button" data-a="entrar">Entrar com código</button><button type="button" data-a="bot">🤖 Lutar contra bot</button></div>' +
             '<div id="mp-teclas">' + '123456789←0✓'.split('').map(t => `<button type="button" data-k="${t}">${t}</button>`).join('') + '</div>' +
-            '<div id="mp-aviso"></div><button type="button" id="mp-sair" data-a="sair">Cancelar</button>';
+            '<div id="mp-aviso" style="white-space:pre-line"></div><button type="button" id="sala-play" data-a="sala-play" style="display:none">▶ JOGAR</button><button type="button" id="mp-sair" data-a="sair">Cancelar</button>';
         document.body.appendChild(caixaMP);
         const estilo = document.createElement('style');
         estilo.textContent = '#mp{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:45;display:flex;flex-direction:column;align-items:center;gap:6px;color:#fff;font:bold 14px Arial;text-align:center;max-height:96vh}' +
@@ -7547,7 +7551,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         const placarEl = document.createElement('div'); placarEl.id = 'placar'; document.body.appendChild(placarEl);
         const $mp = id => document.getElementById(id);
         const aviso = t => $mp('mp-aviso').textContent = t;
-        function placar() { if (mp.coop) { placarEl.textContent = `Dupla • vidas: ${Math.max(0, mp.vidas || 0)}`; return; } if (mp.on && Math.max(mp.eu, mp.ele) >= 10) setTimeout(() => { if (mp.on) encerra('Duelo encerrado'); }, 300); placarEl.textContent = `Você ${mp.eu}  ×  ${mp.ele} Rival` + (mp.ping === null ? '' : ` • ${mp.ping} ms`); }
+        function placar() { if (mp.sala) { placarEl.textContent = `Sala • suas eliminações: ${mp.eu}`; return; } if (mp.coop) { placarEl.textContent = `Dupla • vidas: ${Math.max(0, mp.vidas || 0)}`; return; } if (mp.on && Math.max(mp.eu, mp.ele) >= 10) setTimeout(() => { if (mp.on) encerra('Duelo encerrado'); }, 300); placarEl.textContent = `Você ${mp.eu}  ×  ${mp.ele} Rival` + (mp.ping === null ? '' : ` • ${mp.ping} ms`); }
         let codigo = null; // dígitos sendo digitados
         function tela(modo) { // 'menu', 'teclas' ou 'espera'
             $mp('mp-menu').style.display = modo === 'menu' ? 'block' : 'none';
@@ -7557,6 +7561,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         function encerra(msg) {
             const peer = mp.peer, estava = mp.on;
+            if (mp.sala) { mp.sala = null; corposSala.forEach(c => c.raiz.visible = false); $mp('sala-play').style.display = 'none'; }
             mp.peer = mp.con = mp.alvo = mp.bot = null; mp.on = false;
             if (mp.coop) { mp.coop = mp.host = false; zumbisLigados = false; npcs.forEach(removeBody); npcs.length = 0; }
             if (peer) peer.destroy();
@@ -7645,10 +7650,169 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (a === 'sair') encerra();
             if (k) {
                 if (k === '←') codigo = codigo.slice(0, -1);
-                else if (k === '✓') { if (codigo.length === 4) entrar(codigo); return; }
+                else if (k === '✓') { if (codigo.length === 4) (mp.querSala ? entraSala : entrar)(codigo); return; }
                 else if (codigo.length < 4) codigo += k;
                 aviso('Digite o código: ' + (codigo + '____').slice(0, 4).split('').join(' '));
             }
+        });
+
+        // ====== SALA DE AMIGOS (ATÉ 5) ======
+        // Quem cria a sala repassa as mensagens entre os outros.
+        const PREF_SALA = 'sala3d-v1-', MAX_SALA = 5, rival0 = remoto;
+        const meuNome = () => (localStorage.getItem('jogo3d-nome') || 'Jogador').slice(0, 14);
+        const cenaSala = new THREE.Scene(), camSala = new THREE.PerspectiveCamera(40, 1, 0.1, 60);
+        cenaSala.background = new THREE.Color(0x161618);
+        cenaSala.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.1));
+        const luzSala = new THREE.DirectionalLight(0xffffff, 0.8); luzSala.position.set(2, 4, 5); cenaSala.add(luzSala);
+        const parado = rival0.nos.map(o => [o.position.clone(), o.quaternion.clone(), o.visible]), bonecos = [];
+        function salaBoneco(i, skin) { // boneco da sala de espera com a skin do jogador
+            if (bonecos[i] && bonecos[i].userData.skin === skin) return bonecos[i];
+            remoto = corposSala[i] || corposSala[0];
+            if (vestirRemoto && skin !== remoto.skin) vestirRemoto(skin);
+            remoto.nos.forEach((o, k) => { o.position.copy(parado[k][0]); o.quaternion.copy(parado[k][1]); o.visible = parado[k][2]; });
+            remoto.raiz.position.set(0, 0, 0); remoto.raiz.updateMatrixWorld(true);
+            const c = remoto.raiz.clone(true), a = [], b = [];
+            c.visible = true;
+            remoto.dele?.fem.panos.forEach(x => { // tecidos ficam fora do boneco: copia prontos
+                for (let q = 0; q < 30; q++) x.atualiza();
+                const t = new THREE.Mesh(x.o.geometry.clone(), x.o.material);
+                t.position.copy(x.o.position); t.quaternion.copy(x.o.quaternion); t.scale.copy(x.o.scale); c.add(t);
+            });
+            remoto.raiz.traverse(o => a.push(o)); c.traverse(o => b.push(o));
+            const armas = [gunPivot, pistol, doze, flint].map(o => remoto.n(o));
+            a.forEach((o, k) => { if (armas.includes(o)) b[k].visible = false; });
+            remoto = rival0;
+            if (bonecos[i]) cenaSala.remove(bonecos[i]);
+            c.userData.skin = skin; cenaSala.add(c); return bonecos[i] = c;
+        }
+        function salaDesenha() {
+            camSala.aspect = innerWidth / innerHeight; camSala.updateProjectionMatrix();
+            const d = Math.max(4.5, 2.2 / (0.364 * camSala.aspect));
+            camSala.position.set(0, 1.3, d); camSala.lookAt(0, 0.9, 0);
+            renderer.render(cenaSala, camSala);
+        }
+        function salaLista() {
+            const S = mp.sala; if (!S) return;
+            bonecos.forEach(c => c.visible = false);
+            S.nomes.forEach((n, i) => { const c = salaBoneco(i, n[2] || 'padrao'); c.visible = true; c.position.set((i - (S.nomes.length - 1) / 2) * 0.8, 0, 0); });
+            aviso(`Sala ${S.codigo} • ${S.nomes.length}/${MAX_SALA}\n${S.nomes.map(n => n[1]).join(' • ')}` + (S.host ? '' : '\nEsperando o criador dar o play…'));
+            $mp('sala-play').style.display = S.host && !mp.on ? 'inline-block' : 'none';
+            $mp('sala-play').disabled = S.nomes.length < 2;
+        }
+        function salaEspalha(m, menos) {
+            mp.sala.cons.forEach((c, id) => { if (id !== menos && c.open && (m.para === undefined || m.para === id)) c.send(m); });
+        }
+        function salaEnvia(m) { // tudo que o jogo manda passa por aqui
+            const S = mp.sala;
+            if (!S || !['p', 'tiro', 'dano', 'morri'].includes(m.t)) return;
+            m.id = S.eu;
+            if (m.t === 'p') m.n = btoa(String.fromCharCode(...new Uint8Array(Int16Array.from(m.n, v => Math.round(v * 8000)).buffer)));
+            if (m.t === 'dano') m.para = mp.para;
+            if (m.t === 'morri') m.por = mp.por;
+            if (!S.host) return S.host0.open && S.host0.send(m);
+            salaEspalha(m);
+        }
+        function salaRecebe(m) {
+            const S = mp.sala; if (!S) return;
+            if (m.t === 'lista') { S.eu = m.eu; S.nomes = m.nomes; salaLimpa(); salaLista(); }
+            else if (m.t === 'play') salaComeca();
+            else if (!mp.on) return;
+            else if (m.t === 'p') { const j = S.outros.get(m.id) || salaOutro(m.id); if (j && m.s > j.visto) { j.visto = m.s; m.n = Array.from(new Int16Array(Uint8Array.from(atob(m.n), c => c.charCodeAt(0)).buffer), v => v / 8000); j.alvo = m; } }
+            else if (m.t === 'tiro') mpRecebeTiro(m);
+            else if (m.t === 'dano' && m.para === S.eu) { mp.por = m.id; mpDano(m); }
+            else if (m.t === 'morri') {
+                if (m.por === S.eu) { mp.eu++; placar(); }
+                const j = S.outros.get(m.id); if (j && j.alvo) { j.alvo.m = 1; j.corpo.raiz.visible = false; }
+            }
+        }
+        function salaOutro(id) {
+            const usados = [...mp.sala.outros.values()].map(j => j.corpo), corpo = corposSala.find(c => !usados.includes(c));
+            if (!corpo) return null;
+            const j = { corpo, alvo: null, visto: 0 }; mp.sala.outros.set(id, j); return j;
+        }
+        function salaLimpa() { // tira da partida quem já saiu
+            const S = mp.sala;
+            S.outros.forEach((j, id) => { if (!S.nomes.some(n => n[0] === id)) { j.corpo.raiz.visible = false; S.outros.delete(id); } });
+        }
+        function salaQuadro() {
+            mp.sala.outros.forEach(j => { remoto = j.corpo; mp.alvo = j.alvo; moveRemoto(); });
+            remoto = rival0; mp.alvo = null;
+            if (++mp.q % 8 === 0) envia(pose()); // 7 a 8 vezes por segundo
+        }
+        function salaAcerta(de, b) {
+            for (const [id, j] of mp.sala.outros) {
+                remoto = j.corpo; mp.para = id;
+                const ok = acertaUm(de, b);
+                remoto = rival0;
+                if (ok) return true;
+            }
+            return false;
+        }
+        function salaComeca() {
+            const S = mp.sala;
+            mp.on = true; mp.coop = false; mp.eu = mp.ele = 0; mp.q = 0; Prog.descarta(); mp.ping = null; graficos(true);
+            placar(); placarEl.style.display = 'block'; $mp('kills').parentElement.style.display = 'none';
+            zumbisLigados = false; npcs.forEach(removeBody); npcs.length = 0;
+            corposSala.forEach(c => c.raiz.visible = false);
+            nascer(Math.max(0, S.nomes.findIndex(n => n[0] === S.eu)));
+            tela('espera'); aviso(''); $mp('sala-play').style.display = 'none'; startGame(); abertura();
+        }
+        function salaNova(host, codigo) {
+            mp.sala = { host, codigo, eu: 0, nomes: [], cons: new Map(), outros: new Map(), host0: null };
+            mp.con = { open: true, send: salaEnvia };
+        }
+        function criaSala(tentativa = 1) {
+            if (!firebase.auth?.().currentUser) return encerra('Entre com o Google (no seu perfil) para jogar em sala.');
+            const c = String(1000 + Math.random() * 9000 | 0), peer = mp.peer = new PeerFB(PREF_SALA + c);
+            let prox = 1;
+            tela('espera'); aviso('Criando sala…');
+            peer.on('error', e => {
+                if (mp.peer !== peer || peer.open) return;
+                if (e.type === 'unavailable-id' && tentativa < 3) { peer.destroy(); criaSala(tentativa + 1); } else encerra(FALHA);
+            });
+            peer.on('open', () => { salaNova(true, c); mp.sala.nomes = [[0, meuNome(), minhaSkin]]; salaLista(); });
+            const lista = () => { mp.sala.cons.forEach((x, id) => x.open && x.send({ t: 'lista', eu: id, nomes: mp.sala.nomes })); salaLimpa(); salaLista(); };
+            peer.on('connection', con => {
+                let id = null;
+                con.on('open', () => {
+                    if (!mp.sala || mp.on || mp.sala.nomes.length >= MAX_SALA) { con.send({ t: 'fora' }); return setTimeout(() => con.close(), 500); }
+                    id = prox++; mp.sala.cons.set(id, con); mp.sala.nomes.push([id, String(con.metadata?.nome || 'Jogador').slice(0, 14), String(con.metadata?.skin || 'padrao')]); lista();
+                });
+                con.on('data', m => {
+                    if (mp.peer !== peer || id === null) return;
+                    m.id = id;
+                    if (m.para === undefined || m.para === 0) salaRecebe(m);
+                    salaEspalha(m, id);
+                });
+                con.on('close', () => {
+                    if (mp.peer !== peer || id === null) return;
+                    mp.sala.cons.delete(id); mp.sala.nomes = mp.sala.nomes.filter(n => n[0] !== id); lista();
+                });
+            });
+            setTimeout(() => { if (mp.peer === peer && !peer.open) encerra('O servidor de salas não respondeu. Tente de novo.'); }, 10000);
+        }
+        function entraSala(c) {
+            if (!firebase.auth?.().currentUser) return encerra('Entre com o Google (no seu perfil) para jogar em sala.');
+            const peer = mp.peer = new PeerFB();
+            tela('espera'); aviso('Conectando à sala ' + c + '…');
+            peer.on('error', e => { if (mp.peer === peer && !mp.on) encerra(e.type === 'peer-unavailable' ? 'Sala não encontrada. Confira o código.' : FALHA); });
+            peer.on('open', () => {
+                const con = peer.connect(PREF_SALA + c, { reliable: true, serialization: 'json', metadata: { nome: meuNome(), skin: minhaSkin } });
+                salaNova(false, c); mp.sala.host0 = con;
+                con.on('data', m => {
+                    if (mp.peer !== peer) return;
+                    if (m.t === 'fora') encerra('Sala cheia ou partida já começada.'); else salaRecebe(m);
+                });
+                con.on('close', () => { if (mp.peer === peer) encerra('O criador da sala saiu.'); });
+            });
+            setTimeout(() => { if (mp.peer === peer && !(mp.sala && mp.sala.nomes.length)) encerra(FALHA); }, 15000);
+        }
+        caixaMP.addEventListener('click', e => {
+            const a = e.target.closest('button')?.dataset.a;
+            if (a === 'sala') criaSala();
+            if (a === 'sala-entrar') { mp.querSala = true; codigo = ''; tela('teclas'); aviso('Digite o código: _ _ _ _'); }
+            if (a === 'entrar') mp.querSala = false;
+            if (a === 'sala-play' && mp.sala && mp.sala.host && mp.sala.nomes.length > 1) { salaEspalha({ t: 'play' }); salaComeca(); }
         });
         tela('menu');
 
@@ -7733,6 +7897,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             for (let i = claroes.length - 1; i >= 0; i--)
                 if (--claroes[i].t <= 0) { scene.remove(claroes[i].f); claroes[i].f.material.dispose(); claroes.splice(i, 1); }
             if (!mp.on) return;
+            if (mp.sala) return salaQuadro();
             moveRemoto();
             if (mp.bot && isPlaying) botPasso();
             if (mp.corpo) { simBody(mp.corpo); if (mp.corpo.age > 240) { removeBody(mp.corpo); mp.corpo = null; } }
@@ -8768,7 +8933,7 @@ function poseBranca() {
                 caixaMP.style.display = lobby.duelo ? 'flex' : 'none'; caixaMP.style.zIndex = 61; // menu do duelo online
                 if (n) {
                     if (lobby.personagem) { desenhar = false; animate(); }
-                    fisicaKar(); lobby.desenha();
+                    fisicaKar(); if (mp.sala && !mp.on && lobby.duelo) salaDesenha(); else lobby.desenha();
                 }
             } else for (let i = 0; i < n; i++) { desenhar = i === n - 1; animate(); }
             if (n) quadros++;
@@ -9127,7 +9292,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             $('#lb-volta').addEventListener('click', () => abre('inicio'));
             voltar.addEventListener('click', abrir);
             const api = {
-                aberto: false, abrir, fechar, get personagem() { return comPersonagem(); }, get inicio() { return tela === 'inicio'; }, get duelo() { return this.aberto && tela === 'duelo'; },
+                aberto: false, abrir, fechar, get personagem() { return comPersonagem(); }, get inicio() { return tela === 'inicio'; }, get duelo() { return this.aberto && tela === 'duelo'; }, irDuelo() { abre('duelo'); },
                 desenha() {
                     const w = innerWidth, h = innerHeight, deitado = w > h;
                     cam.aspect = w / h; cam.setViewOffset(w, h, tela === 'armas' ? 0 : -w * (tela === 'inicio' ? 0.24 : 0.16), 0, w, h); // abre espaço para os botões
@@ -12045,11 +12210,12 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             };
 
             vestirRemoto = nome => {
+                const dele = remoto.dele;
                 if (dele) {
                     dele.fem.panos.forEach(x => { scene.remove(x.o); x.o.geometry.dispose(); });
                     dele.fem.pecas.forEach(o => o.geometry.dispose()); // libera a memória do boneco antigo
                 }
-                dele = null;
+                remoto.dele = null;
                 const antes = minhaSkin;
                 wear(nome === 'mulher' || nome === 'astronauta' || nome === 'esqueleto' ? 'padrao' : nome); // copia o boneco vestido e volta à minha skin
                 const novo = montaCorpo();
@@ -12059,14 +12225,14 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 scene.remove(remoto.raiz); Object.assign(remoto, novo);
                 if (nome !== 'mulher' && nome !== 'astronauta' && nome !== 'esqueleto') return;
                 const n = remoto.n, lado = (p, nomes) => Object.fromEntries(nomes.map(k => [k, n(p[k])]));
-                const r = { pelvis: n(rig.pelvis), chest: n(rig.chest), neck: n(rig.neck), head: n(rig.head),
+                const r = { pelvis: n(rig.pelvis), spine: n(rig.spine), chest: n(rig.chest), neck: n(rig.neck), head: n(rig.head),
                     legL: lado(rig.legL, ['hip', 'knee', 'ankle']), legR: lado(rig.legR, ['hip', 'knee', 'ankle']),
                     armL: lado(rig.armL, ['shoulder', 'elbow', 'wrist']), armR: lado(rig.armR, ['shoulder', 'elbow', 'wrist']) };
                 const fem = nome === 'esqueleto' ? criaEsq(r) : criaFem(r, nome === 'astronauta');
                 const maos = new Set(listaMaos().map(n).concat(remoto.maoD));
                 despe(remoto.raiz, maos, new Set(listaGuarda().map(n)), fem.pele, (o, mat) => { o.material = fem.mao && mat === fem.pele ? fem.mao : mat; });
                 fem.pecas.forEach(o => o.visible = true);
-                dele = { fem, r };
+                remoto.dele = { fem, r };
             };
 
             const desenha = renderer.render.bind(renderer);
@@ -12091,11 +12257,12 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     despe(avatar, new Set(listaMaos()), new Set(listaGuarda()), eu.pele, (o, mat) => troca(o, eu.mao && mat === eu.pele ? eu.mao : mat));
                     [coatMesh, ...scarfMeshes, ...legs.map(l => l.mesh)].forEach(o => troca(o, nada));
                 }
-                if (dele) {
-                    const ve = mp.on && remoto.raiz.visible;
+                corposSala.forEach(({ dele, raiz }) => {
+                    if (!dele) return;
+                    const ve = mp.on && raiz.visible;
                     dele.fem.panos.forEach(x => x.o.visible = ve);
                     if (ve) prepara(dele.fem, dele.r);
-                }
+                });
                 desenha(cena, cam);
                 voltar.forEach(([o, x]) => o.position.x = x);
                 trocados.reverse().forEach(([o, mat]) => o.material = mat);
@@ -12513,6 +12680,7 @@ body.editing #horda-box:empty::before{content:"Horda 1/20"}
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script>
 (() => {
     // Dados do projeto (console do Firebase > Configurações do projeto > Seus apps > Web)
@@ -12520,7 +12688,8 @@ body.editing #horda-box:empty::before{content:"Horda 1/20"}
         apiKey: 'AIzaSyBvDdG6_gxlkTuXHl-HGQOAZwSlr7e93sg',
         authDomain: 'projeto3d-9f5aa.firebaseapp.com',
         projectId: 'projeto3d-9f5aa',
-        appId: '1:291450371690:web:347f7bea80921103ef9413'
+        appId: '1:291450371690:web:347f7bea80921103ef9413',
+        databaseURL: 'https://projeto3d-9f5aa-default-rtdb.firebaseio.com'
     };
     const b = document.createElement('button');
     b.textContent = 'Entrar com Google';
@@ -12596,6 +12765,147 @@ body.editing #horda-box:empty::before{content:"Horda 1/20"}
         })
         : auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => alert('Não foi possível entrar: ' + e.code));
     setInterval(sincroniza, 8000);
+})();
+</script>
+<script>
+// ====== SERVIDOR (Realtime Database) E AMIGOS ======
+// PeerFB imita o PeerJS, mas as mensagens passam pelo Firebase.
+class PeerFB {
+    constructor(id) {
+        this.h = {}; this.cons = {}; this.filhos = [];
+        if (!window.firebase?.database || !firebase.auth().currentUser) { setTimeout(() => this.emit('error', { type: 'login' })); return; }
+        this.rt = firebase.database();
+        this.id = id || 'c' + Math.random().toString(36).slice(2, 10);
+        this.caixa = this.rt.ref('caixas/' + this.id);
+        this.caixa.child('dono').set(firebase.auth().currentUser.uid).then(() => {
+            if (this.morto) return this.caixa.remove();
+            this.caixa.onDisconnect().remove();
+            this.caixa.child('m').on('child_added', s => { const m = s.val(); s.ref.remove(); this.chegou(m); });
+            this.open = true; this.emit('open');
+        }).catch(() => this.emit('error', { type: id ? 'unavailable-id' : 'network' }));
+    }
+    on(e, f) { this.h[e] = f; }
+    emit(e, a) { this.h[e]?.(a); }
+    manda(para, m) { return this.rt.ref('caixas/' + para + '/m').push({ de: this.id, ...m }); }
+    liga(k, outro, metadata) {
+        const c = { h: {}, metadata, open: false,
+            on(e, f) { this.h[e] = f; }, emit(e, a) { this.h[e]?.(a); },
+            send: d => this.manda(outro, { k, t: 'd', d: JSON.stringify(d) }),
+            close: () => { if (!c.open) return; c.open = false; this.manda(outro, { k, t: 'fim' }); c.emit('close'); } };
+        // se o celular cair, o servidor avisa o outro lado
+        this.rt.ref('caixas/' + outro + '/m').push().onDisconnect().set({ de: this.id, k, t: 'fim' });
+        return this.cons[k] = c;
+    }
+    connect(outro, o) {
+        const k = this.id + '-' + Date.now();
+        this.rt.ref('caixas/' + outro + '/dono').once('value').then(s => {
+            if (!s.exists()) return this.emit('error', { type: 'peer-unavailable' });
+            this.liga(k, outro, o.metadata); this.manda(outro, { k, t: 'oi', md: JSON.stringify(o.metadata || {}) });
+        }).catch(() => this.emit('error', { type: 'network' }));
+        const espera = { h: {}, on(e, f) { this.h[e] = f; }, emit(e, a) { this.h[e]?.(a); }, open: false, send: d => this.cons[k]?.open && this.cons[k].send(d) };
+        this.filhos[k] = espera; return espera;
+    }
+    chegou(m) {
+        if (!m || this.morto) return;
+        if (m.t === 'oi') {
+            const c = this.liga(m.k, m.de, JSON.parse(m.md));
+            this.emit('connection', c); c.open = true; this.manda(m.de, { k: m.k, t: 'ok' }); c.emit('open'); return;
+        }
+        const c = this.cons[m.k], f = this.filhos[m.k]; if (!c) return;
+        const alvo = f || c;
+        if (m.t === 'ok') { c.open = alvo.open = true; alvo.emit('open'); }
+        else if (m.t === 'd') alvo.emit('data', JSON.parse(m.d));
+        else if (m.t === 'fim' && c.open) { c.open = alvo.open = false; alvo.emit('close'); }
+    }
+    destroy() {
+        if (this.morto) return; this.morto = true;
+        Object.values(this.cons).forEach(c => c.close());
+        if (this.caixa) { this.caixa.child('m').off(); this.caixa.remove(); }
+    }
+}
+
+(() => {
+    if (!window.firebase?.apps.length) return;
+    const auth = firebase.auth(), db = firebase.firestore(), perfis = db.collection('perfis');
+    let eu = null, perfil = null, pedidos = [], amigos = [], convites = [], paradas = [];
+    const el = (tag, texto, css) => { const o = document.createElement(tag); if (texto) o.textContent = texto; if (css) o.style.cssText = css; return o; };
+    const botao = (texto, acao) => { const o = el('button', texto, 'border:2px solid #fff;border-radius:10px;background:transparent;color:#fff;font:bold 13px Arial;padding:8px 10px;margin:3px'); o.type = 'button'; o.onclick = () => Promise.resolve(acao()).catch(e => aviso('Não deu certo: ' + (e.code || e.message))); return o; };
+    const abre = botao('👥 Amigos', () => { painel.style.display = 'block'; desenha(); });
+    abre.style.cssText += 'position:fixed;right:10px;top:60px;z-index:62;background:rgba(15,23,42,.9);display:none';
+    const painel = el('div', '', 'display:none;position:fixed;inset:0;z-index:70;overflow:auto;background:#0f172a;color:#fff;font:14px Arial;padding:16px;text-align:center');
+    const topo = el('div'), busca = el('input', '', 'width:60%;padding:10px;border-radius:10px;border:0;font-size:15px'), lista = el('div'), nota = el('div', '', 'min-height:20px;margin:8px;color:#facc15');
+    busca.placeholder = 'Nome ou ID';
+    const aviso = t => nota.textContent = t;
+    painel.append(botao('✕ Fechar', () => painel.style.display = 'none'), topo, busca, botao('Procurar', procura), nota, lista);
+    document.body.append(abre, painel);
+    // o lobby esconde tudo que não é dele: estes dois precisam continuar visíveis
+    [abre, painel].forEach(o => o.style.setProperty('visibility', 'visible', 'important'));
+    setInterval(() => abre.style.display = document.body.classList.contains('no-lobby') ? 'block' : 'none', 400);
+
+    async function criaPerfil(u) {
+        const ref = perfis.doc(u.uid);
+        const nome = String(localStorage.getItem('jogo3d-nome') || u.displayName || 'Jogador').slice(0, 14);
+        let s = await ref.get(), id = s.data()?.id;
+        for (let i = 0; !id && i < 8; i++) { // sorteia um ID que ninguém usa
+            const c = String(100000 + Math.random() * 900000 | 0), r = db.collection('ids').doc(c);
+            id = await db.runTransaction(async t => { if ((await t.get(r)).exists) return null; t.set(r, { uid: u.uid }); return c; });
+        }
+        const p = { id, nome, busca: nome.toLowerCase() };
+        await ref.set(p, { merge: true });
+        return p;
+    }
+    auth.onAuthStateChanged(async u => {
+        paradas.forEach(f => f()); paradas = []; eu = u; perfil = null; pedidos = []; amigos = []; convites = [];
+        if (!u) return desenha();
+        try {
+            perfil = await criaPerfil(u);
+            const ouve = (nome, guarda) => paradas.push(perfis.doc(u.uid).collection(nome).onSnapshot(s => { guarda(s.docs.map(d => ({ uid: d.id, ...d.data() }))); desenha(); }, e => aviso('Amigos: ' + e.code)));
+            ouve('pedidos', v => pedidos = v); ouve('amigos', v => amigos = v);
+            ouve('convites', v => { convites = v.filter(c => Date.now() - c.hora < 600000); abre.textContent = convites.length ? '👥 Amigos 🔔' : '👥 Amigos'; });
+        } catch (e) { aviso('Amigos: ' + e.code); }
+        desenha();
+    });
+    async function procura() {
+        const t = busca.value.trim(); if (!eu) return aviso('Entre com o Google primeiro.'); if (!t) return;
+        let achados = [];
+        if (/^\d{6}$/.test(t)) {
+            const i = await db.collection('ids').doc(t).get();
+            if (i.exists) { const p = await perfis.doc(i.data().uid).get(); if (p.exists) achados = [p]; }
+        } else achados = (await perfis.where('busca', '==', t.toLowerCase()).limit(10).get()).docs;
+        achados = achados.filter(d => d.id !== eu.uid);
+        aviso(achados.length ? '' : 'Ninguém encontrado.');
+        desenha(achados.map(d => ({ uid: d.id, ...d.data() })));
+    }
+    async function aceita(p) {
+        const lote = db.batch(), meu = perfis.doc(eu.uid);
+        lote.set(meu.collection('amigos').doc(p.uid), { nome: p.nome });
+        lote.set(perfis.doc(p.uid).collection('amigos').doc(eu.uid), { nome: perfil.nome });
+        await lote.commit(); await meu.collection('pedidos').doc(p.uid).delete();
+    }
+    async function convida(a) {
+        const S = mp.sala;
+        if (!S || !S.host || mp.on) return aviso('Crie uma sala primeiro (Duelo online → Criar sala).');
+        await perfis.doc(a.uid).collection('convites').doc(eu.uid).set({ nome: perfil.nome, sala: S.codigo, hora: Date.now() });
+        aviso('Convite enviado para ' + a.nome);
+    }
+    async function aceitaConvite(c) {
+        await perfis.doc(eu.uid).collection('convites').doc(c.uid).delete();
+        painel.style.display = 'none';
+        if (mp.peer) encerra();
+        mp.querSala = true; if (lobby && lobby.aberto) lobby.irDuelo(); entraSala(c.sala);
+        aviso('');
+    }
+    function desenha(achados) {
+        topo.replaceChildren(el('h3', perfil ? `${perfil.nome} • seu ID: ${perfil.id}` : 'Entre com o Google (no seu perfil) para usar amigos.'));
+        const linha = (texto, ...bs) => { const d = el('div', '', 'margin:6px 0'); d.append(el('span', texto + ' '), ...bs); lista.append(d); };
+        lista.replaceChildren();
+        convites.forEach(c => linha(`🎮 ${c.nome} chamou para a sala`, botao('Entrar', () => aceitaConvite(c))));
+        (achados || []).forEach(p => linha(`${p.nome} (ID ${p.id})`, botao('Adicionar', async () => {
+            await perfis.doc(p.uid).collection('pedidos').doc(eu.uid).set({ nome: perfil.nome }); aviso('Pedido enviado.'); })));
+        pedidos.forEach(p => linha(`${p.nome} quer ser seu amigo`, botao('Aceitar', () => aceita(p)), botao('Recusar', () => perfis.doc(eu.uid).collection('pedidos').doc(p.uid).delete())));
+        if (perfil) lista.append(el('h4', `Amigos (${amigos.length})`));
+        amigos.forEach(a => linha(a.nome, botao('Convidar', () => convida(a))));
+    }
 })();
 </script>
 </body>
