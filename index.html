@@ -12540,6 +12540,9 @@ body.editing #horda-box:empty::before{content:"Horda 1/20"}
     const meu = k => k.startsWith('jogo3d') || k.startsWith('vol-') || k === 'graficos' || k === 'maisfps';
     const local = () => JSON.stringify(Object.fromEntries(Object.keys(localStorage).filter(meu).sort().map(k => [k, localStorage.getItem(k)])));
     let doc = null, enviado = '', ocupado = false;
+    // o que é progresso (volume e gráficos são do aparelho e ficam)
+    const progresso = k => k.startsWith('jogo3d');
+    const zerado = () => JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(local())).filter(([k]) => !progresso(k))));
 
     function baixar(n) { // troca o progresso deste aparelho pelo da conta
         const dados = JSON.parse(n.dados);
@@ -12560,6 +12563,12 @@ body.editing #horda-box:empty::before{content:"Horda 1/20"}
                 const s = await t.get(ref);
                 // a conta tem algo que este aparelho ainda não viu: vale o da conta
                 if (s.exists && (dono !== uid || s.data().hora > +hora)) return s.data();
+                // conta nova entrando neste aparelho: começa do zero
+                if (!s.exists && dono !== uid) {
+                    const novo = { dados: zerado(), hora: nova };
+                    t.set(ref, novo);
+                    return novo;
+                }
                 t.set(ref, { dados: agora, hora: nova });
                 return null;
             });
@@ -12576,7 +12585,15 @@ body.editing #horda-box:empty::before{content:"Horda 1/20"}
         sincroniza();
     });
     b.onclick = () => auth.currentUser
-        ? sincroniza().then(() => auth.signOut())
+        ? sincroniza().then(async () => {
+            // só apaga do aparelho depois de confirmar que está salvo na conta
+            if (local() !== enviado) return alert('Ainda não deu pra salvar na conta. Confira a internet e tente sair de novo.');
+            doc = null;
+            await auth.signOut();
+            Object.keys(localStorage).filter(progresso).forEach(k => localStorage.removeItem(k));
+            localStorage.removeItem('nuvem-marca');
+            location.reload();
+        })
         : auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => alert('Não foi possível entrar: ' + e.code));
     setInterval(sincroniza, 8000);
 })();
