@@ -12524,13 +12524,12 @@ body.editing #horda-box:empty::before{content:"Horda 1/20"}
     };
     const b = document.createElement('button');
     b.textContent = 'Entrar com Google';
-    b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(8px + env(safe-area-inset-top,0px));z-index:9999;padding:8px 16px;border:0;border-radius:4px;background:#fff;color:#222;font:700 14px Arial;display:none';
-    document.body.appendChild(b);
-    // o botão só aparece no lobby
+    b.type = 'button'; b.id = 'nuvem-btn';
+    // o botão fica dentro da tela do perfil, logo abaixo do X
     setInterval(() => {
-        const l = document.getElementById('lb-perfil');
-        b.style.display = l && l.getClientRects().length ? 'block' : 'none';
-    }, 500);
+        const sec = document.querySelector('#prog-tela.perfil section');
+        if (sec && !sec.contains(b)) sec.insertBefore(b, sec.children[1] || null);
+    }, 300);
 
     if (!window.firebase || !CONFIG.apiKey) {
         b.onclick = () => alert(window.firebase ? 'Falta colar a configuração do Firebase no arquivo.' : 'Sem internet: o login não carregou.');
