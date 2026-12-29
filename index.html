@@ -144,6 +144,28 @@
     </div>
     <style>@keyframes gira { to { transform: rotate(360deg); } }</style>
     <script>
+// diagnóstico: pega o erro dentro da própria função, antes de o navegador esconder os detalhes
+(() => {
+    const vistos = new Set(), capas = new WeakMap();
+    const avisa = err => {
+        const t = String((err && err.message) || err) + ' @ ' + String((err && err.stack) || '').split('\n').slice(1, 4).map(l => l.trim().replace(/\(?[^ (]*\//, '')).join(' | ');
+        if (!vistos.has(t) && vistos.size < 6) { vistos.add(t); mostraErro(t); }
+    };
+    const capa = f => {
+        if (typeof f !== 'function') return f;
+        if (!capas.has(f)) capas.set(f, function (...a) { try { return f.apply(this, a); } catch (e) { avisa(e); } });
+        return capas.get(f);
+    };
+    for (const n of ['setTimeout', 'setInterval', 'requestAnimationFrame']) {
+        const o = window[n];
+        window[n] = (f, ...r) => o.call(window, capa(f), ...r);
+    }
+    for (const n of ['addEventListener', 'removeEventListener']) {
+        const o = EventTarget.prototype[n];
+        EventTarget.prototype[n] = function (tipo, f, op) { return o.call(this || window, tipo, capa(f), op); };
+    }
+    window.addEventListener('unhandledrejection', e => avisa(e.reason));
+})();
 function mostraErro(msg) {
     let el = document.getElementById('caixa-erro');
     if (!el) {
@@ -154,7 +176,7 @@ function mostraErro(msg) {
     }
     el.textContent += msg + '\n';
 }
-addEventListener('error', e => { if (e.message) mostraErro(e.message + ' (linha ' + e.lineno + ')'); });
+addEventListener('error', e => { if (e.message) mostraErro(e.message + ' (linha ' + e.lineno + ') ' + (e.filename || '').split('/').pop()); });
 </script>
 <script>
         (() => { // só some depois que o lobby abriu e desenhou
@@ -590,8 +612,8 @@ const Prog = (() => {
     return { ganha, morte, ui, descarta, resultado, compra, preco, arma };
 })();
 </script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+    <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
     <script>
         const scene = new THREE.Scene();
         // visual de desenho no jogo todo: o cálculo de luz realista (pesado) vira sombreado em tons chapados (leve)
@@ -3495,6 +3517,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         const wselBtns = document.querySelectorAll('#wsel button');
         function markWeapon(w) { wselBtns.forEach((b, i) => b.classList.toggle('on', i === w)); }
+        wselBtns.forEach((b, i) => b.addEventListener('mousedown', e => { e.stopPropagation(); if (isPlaying && inputMode === 'mouse') switchWeapon(i); }));
         wselBtns.forEach((b, i) => b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); if (isPlaying) switchWeapon(i); }, { passive: false }));
         updateAmmoHUD();
         function updateSwap() {
@@ -3573,7 +3596,8 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         let showHelp = true, aimHeld = false, lastWheel = 0;
         const uiHelp = document.getElementById('ui');
         function refreshUI() {
-            mobileControls.style.display = isPlaying && inputMode === 'touch' ? 'block' : 'none';
+            mobileControls.style.display = isPlaying ? 'block' : 'none';
+            document.body.classList.toggle('no-pc', inputMode === 'mouse'); // no PC ficam só as armas
             uiHelp.style.display = showHelp && inputMode === 'mouse' ? 'block' : 'none';
             crosshair.style.display = isPlaying ? 'block' : 'none';
         }
@@ -9963,6 +9987,17 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             });
         }
         const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} };
+        // posição salva que joga o item para fora da tela é ignorada (o layout mudou desde que foi salva)
+        setInterval(() => {
+            if (editing) return;
+            items.forEach(el => {
+                if (el.id === 'joy-base' || !el.style.translate) return;
+                const r = el.getBoundingClientRect();
+                if (!r.width) return;
+                const x = r.left + r.width / 2, y = r.top + r.height / 2;
+                if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) el.style.translate = '';
+            });
+        }, 1000);
         function select(el) {
             if (sel) sel.classList.remove('sel');
             sel = el;
@@ -13495,10 +13530,10 @@ body.editing #fps-box,body.editing #horda-box{pointer-events:auto!important;disp
 body.editing #horda-box:empty::before{content:"Horda 1/20"}
 </style>
 <!-- ===== Conta Google + salvamento na nuvem (Firebase) ===== -->
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+<script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script crossorigin="anonymous" src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
 <script>
 (() => {
     // Dados do projeto (console do Firebase > Configurações do projeto > Seus apps > Web)
@@ -14213,5 +14248,10 @@ body #ammo { top: auto !important; bottom: calc(34px + env(safe-area-inset-botto
 // as balas acompanham a largura da barra de armas
 new ResizeObserver(([e]) => document.documentElement.style.setProperty('--wm', e.target.offsetWidth / 2 + 'px')).observe(document.getElementById('wsel'));
 </script>
+<style>
+/* computador: esconde os controles de toque e mantém a barra de armas */
+body.no-pc #joy-base, body.no-pc #joy-knob, body.no-pc #btn-hud, body.no-pc #buttons > :not(#wsel) { display: none !important; }
+body.no-pc #wsel { pointer-events: auto; }
+</style>
 </body>
 </html>
