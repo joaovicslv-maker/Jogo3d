@@ -77,6 +77,8 @@
         #btn-jump { width: 72px; height: 72px; font-size: 12px; background: #0d9488; }
         #btn-shoot { width: 88px; height: 88px; font-size: 14px; background: #dc2626; }
 
+        #btn-mira { position: absolute; right: 180px; bottom: 95px; width: 66px; height: 66px; display: flex; align-items: center; justify-content: center; }
+        #buttons #btn-mira.active { border-color: #facc15; color: #facc15; }
         #btn-hip { position: absolute; right: 180px; bottom: 11px; width: 72px; height: 72px; font-size: 9px; background: #ea580c; }
 
         #ui { display: none; max-width: min(560px, calc(100vw - 190px)); }
@@ -215,6 +217,7 @@ addEventListener('error', e => { if (e.message) mostraErro(e.message + ' (linha 
             <button id="btn-duck" class="btn" type="button">AGACHAR</button>
             <button id="btn-jump" class="btn" type="button">PULAR</button>
             <button id="btn-shoot" class="btn" type="button">ATIRAR</button>
+            <button id="btn-mira" class="btn" type="button" aria-label="Mirar"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" style="pointer-events:none"><circle cx="12" cy="12" r="7"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/></svg></button>
             <button id="btn-hip" class="btn" type="button">TIRO CORRENDO</button>
         </div>
     </div>
@@ -850,7 +853,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         btnMaos.id = 'btn-maos'; btnMaos.type = 'button'; btnMaos.textContent = '✋ MÃOS VAZIAS';
         btnMaos.style.cssText = btnSky.style.cssText + ';display:block;top:48px;left:calc(50% - 60px);transform:none';
         document.body.appendChild(btnMaos);
-        const setMaos = v => {
+        let setMaos = v => {
             if (swapF >= 0 || climb || dead || (!v && !tem[weaponIdx()])) return;
             maosVazias = v;
             btnMaos.textContent = v ? '🔫 PEGAR ARMA' : '✋ MÃOS VAZIAS';
@@ -2103,7 +2106,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         let reloadF = -1, emptyF = 0, trigK = 0, slideK = 0, boltK = 0;
         const weaponKey = () => usingFlint ? 'flint' : usingPistol ? 'pistol' : usingDoze ? 'doze' : usingKar ? 'kar' : falAtivo() ? 'fal' : 'rifle';
         const smooth = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-        const reloadP = () => reloadF < 0 ? 0 : reloadF / (usingDoze ? rTotal : usingFlint ? 220 : usingPistol ? 114 : usingKar ? 200 : 138);
+        const reloadP = () => reloadF < 0 ? 0 : reloadF / (mp.caido ? 240 : usingDoze ? rTotal : usingFlint ? 220 : usingPistol ? 114 : usingKar ? 200 : 138);
         // quanto a arma/mão estão na pose de recarga, e quanto o pente está fora
         const reloadW = () => usingDoze ? (reloadF < 0 ? 0 : smooth(0, 24, reloadF) * (1 - smooth(rTotal - (rEmpty ? 40 : 24), rTotal - (rEmpty ? 18 : 0), reloadF))) : smooth(0, 0.22, reloadP()) * (1 - smooth(0.8, 1, reloadP()));
         // pente na mão esquerda e pentes vazios jogados no chão
@@ -2151,7 +2154,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const aceso = peCanhao && pavioAceso;
             if (aceso && !chamas[0].visible) { hiss('highpass', 4000, 0.25, 0.9); hiss('bandpass', 2500, 0.15, 1.2, 0.1); } // pavio chiando
             chamas.forEach(c => { c.visible = aceso; c.scale.setScalar(0.7 + Math.random() * 0.8); });
-            if (!usingDoze && !usingFlint && !usingKar && prevP < 0.36 && t >= 0.36) { // joga o vazio para o lado
+            if (!mp.caido && !usingDoze && !usingFlint && !usingKar && prevP < 0.36 && t >= 0.36) { // joga o vazio para o lado
                 const tipo = jeito(mine), m = pentesLivres[tipo]?.pop() || mine.clone(); m.visible = true;
                 mine.getWorldPosition(m.position); mine.getWorldQuaternion(m.quaternion);
                 const vel = new THREE.Vector3(0.045, 0.015, 0.01).applyQuaternion(avatar.getWorldQuaternion(new THREE.Quaternion()));
@@ -2466,7 +2469,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         const joyKnob = document.getElementById('joy-knob');
 
         let isPlaying = false, isRunning = false, isLocked = false, score = 0;
-        let camYaw = 0, camPitch = 0.22, avatarYaw = 0;
+        let camYaw = 0, camPitch = 0.22, avatarYaw = 0, caidoK = 0, pertoK = 0;
         const keys = {};
 
         let joyId = null, joyOriginX = 0, joyOriginY = 0, joyX = 0, joyY = 0;
@@ -3459,6 +3462,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (v && ducking) setDuck(false);
             isRunning = v;
             if (v) { // correr cancela a mira e o tiro
+                if (miraFixa) fixaMira(false);
                 aimT = 0; aimHeld = false; wantShot = false;
                 shootActive = false; mouseShoot = false;
             }
@@ -3501,7 +3505,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         function startGame() {
             if (lobby && lobby.aberto) lobby.fechar();
             gerarMapa();
-            if (dead && deadT >= 150) mp.on ? nascer() : revive();
+            if (dead && deadT >= 150 && !(mp.coop && mp.sala)) mp.on ? nascer() : revive();
             goFull();
             isPlaying = true;
             overlay.style.display = 'none';
@@ -3620,6 +3624,17 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         btnShoot.addEventListener('touchend', e => { e.preventDefault(); shootActive = false; stopBurst(); }, { passive: false });
         btnShoot.addEventListener('touchcancel', () => { shootActive = false; stopBurst(); });
 
+        // mirar sem atirar: um toque liga, outro desliga
+        const btnMira = document.getElementById('btn-mira');
+        let miraFixa = false;
+        const fixaMira = v => {
+            miraFixa = v; btnMira.classList.toggle('active', v);
+            if (v) prepareAimedShot(); else aimT = 0;
+        };
+        const tocaMira = e => { e.preventDefault(); e.stopPropagation(); if (isPlaying) fixaMira(!miraFixa); };
+        btnMira.addEventListener('touchstart', tocaMira, { passive: false });
+        btnMira.addEventListener('mousedown', tocaMira);
+
         // botão próprio: atirar correndo (tecla E no computador)
         const btnHip = document.getElementById('btn-hip');
         const hipDown = () => { if (!isPlaying || usingDoze) return; hipMode = true; shootActive = true; holdStart = performance.now(); shoot(); };
@@ -3640,7 +3655,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         document.addEventListener('touchstart', e => {
             if (!isPlaying) return;
             for (const t of e.changedTouches) {
-                if (t.target.id === 'btn-roll' || t.target.id === 'btn-sky' || t.target === btnWeapon || (t.target.closest && t.target.closest('#wsel')) || t.target === btnReload || t.target === btnRun || t.target === btnDuck || t.target === btnJump || t.target === btnShoot || t.target.id === 'btn-hip') continue;
+                if (t.target.id === 'btn-roll' || t.target.id === 'btn-sky' || t.target === btnWeapon || (t.target.closest && t.target.closest('#wsel')) || t.target === btnReload || t.target === btnRun || t.target === btnDuck || t.target === btnJump || t.target === btnShoot || t.target.id === 'btn-hip' || t.target.id === 'btn-mira') continue;
                 if (t.clientX < innerWidth * 0.48 && joyId === null) {
                     joyId = t.identifier;
                     joyOriginX = t.clientX; joyOriginY = t.clientY;
@@ -3730,7 +3745,14 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (miraGrude) camPitch = Math.max(-0.55, Math.min(0.95, camPitch + (Math.asin(to.y) - Math.asin(d.y)) * (miraGrude ? Math.max(0.6, ASSIST_PULL) : ASSIST_PULL)));
         }
 
+        // o raio pelo cenário é caro: vários pedidos seguidos usam o mesmo ponto
+        let mirado = null, miradoEm = -1e9;
         function aimPoint() {
+            const agora = performance.now();
+            if (!mirado || agora - miradoEm > 50) { miradoEm = agora; mirado = calculaMira(); }
+            return mirado.clone();
+        }
+        function calculaMira() {
             camera.updateMatrixWorld();
             aimRay.setFromCamera({ x: 0, y: 0 }, camera);
             const ray = aimRay.ray, minD = camera.position.distanceTo(player.position);
@@ -6259,9 +6281,17 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             mp.acabou = true; if (mp.host) envia({ t: 'fim', r });
             if (r > 0) Prog.ganha(500, 80);
             Prog.resultado(r);
-            setTimeout(() => { mp.acabou = false; encerra('Partida em dupla encerrada'); }, 400);
+            setTimeout(() => { mp.acabou = false; encerra('Partida encerrada'); }, 400);
         }
-        function perdeVida() { mp.vidas--; placar(); if (mp.vidas <= 0) fimCoop(-1); }
+        function perdeVida(id) {
+            const S = mp.sala;
+            if (S) { S.caidos.add(id ?? S.eu); return confereEquipe(); } // uma vida: caiu, fica no chão
+            (mp.caidos ||= new Set()).add(id ?? 'eu'); if (mp.caidos.size >= 2) fimCoop(-1);
+        }
+        function confereEquipe() { // acaba só quando todos caírem
+            const S = mp.sala;
+            if (mp.coop && mp.host && S && S.nomes.every(n => S.caidos.has(n[0]))) fimCoop(-1);
+        }
         function acertoAmigo(m) {
             const n = mp.host && npcs.find(z => z.id === m.id && !z.rag);
             if (!n) return;
@@ -6721,7 +6751,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             casas.forEach(c => c.telhado.visible = true); // telhado nunca some
             if (dead) {
                 simBody(corpse);
-                if (++deadT === 150 && mp.on) nascer();
+                if (++deadT === 150 && mp.on && !(mp.coop && mp.sala)) nascer();
                 else if (deadT === 150) {
                     Prog.resultado(-1);
                     pauseGame();
@@ -6768,8 +6798,11 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                     andaFuria(n); poseNPC(n); if (desenhar) drawBody(n); continue;
                 }
                 let alvo = player.position;
-                if (mp.coop && remoto.raiz.visible && (dead || n.pos.distanceTo(remoto.raiz.position) < n.pos.distanceTo(alvo))) alvo = remoto.raiz.position;
-                const meu = alvo === player.position, caido = meu && dead;
+                if (mp.coop && mp.sala) {
+                    let menor = dead || mp.caido ? Infinity : n.pos.distanceTo(alvo);
+                    mp.sala.outros.forEach((j, id) => { const o = j.corpo.raiz; if (o.visible && !j.alvo?.c && n.pos.distanceTo(o.position) < menor) { menor = n.pos.distanceTo(o.position); alvo = o.position; mp.para = id; } });
+                } else if (mp.coop && remoto.raiz.visible && !mp.alvo?.c && (dead || mp.caido || n.pos.distanceTo(remoto.raiz.position) < n.pos.distanceTo(alvo))) alvo = remoto.raiz.position;
+                const meu = alvo === player.position, caido = meu && (dead || mp.caido);
                 const dx = alvo.x - n.pos.x, dz = alvo.z - n.pos.z, dist = Math.hypot(dx, dz);
                 const near = dist < 1.15 && Math.abs(alvo.y - n.pos.y) < 1.2;
                 let andou = false;
@@ -6842,7 +6875,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 }
                 if (!caido && near && !n.atk && !n.grito) { n.atk = 48; n.maoGolpe = n.maoGolpe ? 0 : 1; }
                 if (n.atk > 0 && --n.atk === 17 && near && !caido && !meu) envia({ t: 'mordida', d: Math.min(35, 18 + horda * 2), de: [n.pos.x, n.pos.z] });
-                else if (n.atk === 17 && near && meu && !dead) {
+                else if (n.atk === 17 && near && meu && !dead && !mp.caido) {
                     const dano = Math.min(35, 18 + horda * 2); hp = Math.max(0, hp - dano); hurt = 1; indicaDano(player.position.x - dx, player.position.z - dz, dano);
                     if (!hp) killPlayer(V(dx / dist * .13, .06, dz / dist * .13));
                 }
@@ -7104,13 +7137,13 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 else if (Math.abs(l) > 0.25) c.s = Math.sign(l); else if (!c.s) c.s = c.olha;
             }
             if (c.atirou && !shootActive && !mouseShoot && !wantShot && performance.now() - lastShot > 180) {
-                aimT = 0; aimHeld = false; c.atirou = false; // parou de atirar: volta na hora
+                aimT = 0; aimHeld = false; if (miraFixa) fixaMira(false); c.atirou = false; // parou de atirar: volta na hora
             }
             // parede, mirando para o outro lado e longe da quina: não dá para atirar
             if (aimT > 0 && c.alto && !c.mira && -Math.sin(camYaw) * c.nx - Math.cos(camYaw) * c.nz < 0.3) {
                 const l = e === 'x' ? -Math.sin(camYaw) : -Math.cos(camYaw);
                 const lado = Math.abs(l) > 0.25 ? Math.sign(l) : (c.s || c.olha);
-                if ((lado > 0 ? c.ate - P[e] : P[e] - c.de) > 0.75) { aimT = 0; wantShot = false; aimHeld = false; c.atirou = false; }
+                if ((lado > 0 ? c.ate - P[e] : P[e] - c.de) > 0.75) { aimT = 0; wantShot = false; aimHeld = false; if (miraFixa) fixaMira(false); c.atirou = false; }
             }
             if (aimT > 0) {
                 c.volta = false;
@@ -7344,7 +7377,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             fora.forEach(o => o.parent && o.parent.remove(o));
             flames.forEach(f => { const c = par.get(f); if (c) c.visible = false; });
             const saia = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.38, 0.78, 20, 1, true, 0.45, Math.PI * 2 - 0.9), coatMesh.material);
-            saia.position.y = -0.3; saia.castShadow = true; par.get(rig.pelvis).add(saia);
+            saia.position.y = -0.3; saia.castShadow = true; if (minhaSkin === 'padrao' || minhaSkin === 'natal' || minhaSkin === 'peste') par.get(rig.pelvis).add(saia);
             if (minhaSkin === 'peste') { // roupão comprido no rival (sem física)
                 saia.geometry = new THREE.CylinderGeometry(0.26, 0.42, 0.9, 24, 1, true, 0.3, Math.PI * 2 - 0.6); saia.material = robePeste; saia.position.y = -0.36;
                 const capa = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.45, 0.22, 24, 1, true), robePeste);
@@ -7396,7 +7429,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             nosDe().forEach(o => n.push(r3(o.position.x), r3(o.position.y), r3(o.position.z),
                 r3(o.quaternion.x), r3(o.quaternion.y), r3(o.quaternion.z), r3(o.quaternion.w), o.visible ? 1 : 0));
             return { t: 'p', k: minhaSkin, s: ++mp.seq, p: [r3(player.position.x), r3(player.position.y), r3(player.position.z)], n,
-                g: gunPivot.parent === rig.armL.wrist ? 1 : 0, v: maosVazias || climb || emote ? 1 : 0, m: dead ? 1 : 0 };
+                g: gunPivot.parent === rig.armL.wrist ? 1 : 0, v: maosVazias || climb || emote ? 1 : 0, m: dead ? 1 : 0, c: mp.caido ? window.faseCaido() : 0 };
         }
         const envia = o => { if (mp.con && mp.con.open) mp.con.send(o); };
         const P = new THREE.Vector3(), Qa = new THREE.Quaternion();
@@ -7428,7 +7461,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         const linha = new THREE.Line3(), perto = new THREE.Vector3(), centro = new THREE.Vector3();
         const vivoRemoto = () => mp.on && remoto.raiz.visible;
         function mpAcerta(de, b) {
-            return mp.sala ? mp.on && salaAcerta(de, b) : acertaUm(de, b);
+            return mp.sala ? mp.on && !mp.coop && salaAcerta(de, b) : acertaUm(de, b);
         }
         function acertaUm(de, b) {
             if (!vivoRemoto() || b.remoto) return false;
@@ -7471,6 +7504,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
 
         function mpMorre(dx, dz) {
             const d = Math.hypot(dx, dz) || 1;
+            if (mp.coop) return killPlayer(V(0, 0, 0)); // em equipe ele cai, não morre
             hp = 0; killPlayer(V(dx / d * .13, .06, dz / d * .13));
             mp.ele++; placar(); Prog.morte(15);
             envia({ t: 'morri' });
@@ -7503,7 +7537,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 [{ opacity: 1, transform: 'translate(-50%,-50%)' }, { opacity: 0, transform: 'translate(-50%,-190%)' }], 700);
         }
         function mpDano(m) {
-            if (!mp.on || dead || performance.now() < mp.protegido) return;
+            if (!mp.on || dead || mp.caido || performance.now() < mp.protegido) return;
             hp = Math.max(0, hp - m.d); hurt = 1; indicaDano(m.de[0], m.de[1], m.d); hurtEl.style.opacity = 1; mostraVida();
             if (!hp) mpMorre(player.position.x - m.de[0], player.position.z - m.de[1]);
         }
@@ -7537,7 +7571,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         // --- tela do duelo ---
         const caixaMP = document.createElement('div');
         caixaMP.id = 'mp';
-        caixaMP.innerHTML = '<div id="mp-menu"><button type="button" data-a="sala">👥 Criar sala (até 5)</button><button type="button" data-a="sala-entrar">Entrar na sala</button><br><button type="button" data-a="criar">⚔️ Criar duelo</button><button type="button" data-a="coop">🧟 Zumbi em dupla</button><button type="button" data-a="entrar">Entrar com código</button><button type="button" data-a="bot">🤖 Lutar contra bot</button></div>' +
+        caixaMP.innerHTML = '<div id="mp-menu"><div class="mp-card"><h4>Sala com amigos · até 5</h4><button type="button" data-a="sala">👥 Criar sala</button><button type="button" data-a="sala-zumbi">🧟 Zumbis em equipe (até 3)</button><button type="button" data-a="sala-entrar">🔑 Entrar na sala</button><button type="button" data-a="amigos">➕ Adicionar amigos</button></div><div class="mp-card"><h4>Duelo e dupla · mesmo Wi-Fi</h4><button type="button" data-a="criar">⚔️ Criar duelo</button><button type="button" data-a="coop">🧟 Zumbi em dupla</button><button type="button" data-a="entrar">🔑 Entrar com código</button><button type="button" data-a="bot">🤖 Lutar contra bot</button></div></div>' +
             '<div id="mp-teclas">' + '123456789←0✓'.split('').map(t => `<button type="button" data-k="${t}">${t}</button>`).join('') + '</div>' +
             '<div id="mp-aviso" style="white-space:pre-line"></div><button type="button" id="sala-play" data-a="sala-play" style="display:none">▶ JOGAR</button><button type="button" id="mp-sair" data-a="sair">Cancelar</button>';
         document.body.appendChild(caixaMP);
@@ -7551,7 +7585,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         const placarEl = document.createElement('div'); placarEl.id = 'placar'; document.body.appendChild(placarEl);
         const $mp = id => document.getElementById(id);
         const aviso = t => $mp('mp-aviso').textContent = t;
-        function placar() { if (mp.sala) { placarEl.textContent = `Sala • suas eliminações: ${mp.eu}`; return; } if (mp.coop) { placarEl.textContent = `Dupla • vidas: ${Math.max(0, mp.vidas || 0)}`; return; } if (mp.on && Math.max(mp.eu, mp.ele) >= 10) setTimeout(() => { if (mp.on) encerra('Duelo encerrado'); }, 300); placarEl.textContent = `Você ${mp.eu}  ×  ${mp.ele} Rival` + (mp.ping === null ? '' : ` • ${mp.ping} ms`); }
+        function placar() { if (mp.sala && !mp.coop) { placarEl.textContent = `Sala • suas eliminações: ${mp.eu}`; return; } if (mp.coop) { placarEl.textContent = mp.sala ? 'Equipe • 1 vida cada' : 'Dupla • 1 vida cada'; return; } if (mp.on && Math.max(mp.eu, mp.ele) >= 10) setTimeout(() => { if (mp.on) encerra('Duelo encerrado'); }, 300); placarEl.textContent = `Você ${mp.eu}  ×  ${mp.ele} Rival` + (mp.ping === null ? '' : ` • ${mp.ping} ms`); }
         let codigo = null; // dígitos sendo digitados
         function tela(modo) { // 'menu', 'teclas' ou 'espera'
             $mp('mp-menu').style.display = modo === 'menu' ? 'block' : 'none';
@@ -7586,7 +7620,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 mp.on = true; mp.eu = mp.ele = 0; Prog.descarta(); mp.visto = 0; mp.ping = null; graficos(true); placar(); placarEl.style.display = 'block'; $mp('kills').parentElement.style.display = 'none';
                 zumbisLigados = false; npcs.forEach(removeBody); npcs.length = 0;
                 nascer(anfitriao ? 0 : 1);
-                if (anfitriao && mp.querCoop) { mp.coop = mp.host = true; mp.vidas = 6; zumbisLigados = true; zeraHorda(); placar(); aquece(); darArmas(); }
+                if (anfitriao && mp.querCoop) { mp.coop = mp.host = true; mp.vidas = 1; mp.caidos = new Set(); mp.caido = false; zumbisLigados = true; zeraHorda(); placar(); aquece(); darArmas(); }
                 tela('espera'); aviso('Conectado!'); startGame(); abertura();
             });
             con.on('data', m => {
@@ -7603,7 +7637,8 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 else if (m.t === 'hit') acertoAmigo(m);
                 else if (m.t === 'matou') Prog.ganha(m.c ? 40 : 25, m.c ? 8 : 5, m.c ? 'c' : 'z');
                 else if (m.t === 'fim') fimCoop(m.r);
-                else if (m.t === 'morri') { if (mp.coop) { if (mp.host) perdeVida(); } else { mp.eu++; placar(); Prog.ganha(100, 25, 'd'); } moveRemoto(); corpoRemoto(); remoto.raiz.visible = false; if (mp.alvo) mp.alvo.m = 1; }
+                else if (['ajuda', 'levanta', 'ergui'].includes(m.t)) window.ajudaRede?.(m);
+                else if (m.t === 'morri') { if (mp.coop) { if (mp.host) perdeVida('amigo'); return; } else { mp.eu++; placar(); Prog.ganha(100, 25, 'd'); } moveRemoto(); corpoRemoto(); remoto.raiz.visible = false; if (mp.alvo) mp.alvo.m = 1; }
             });
             con.on('close', () => { if (mp.con === con) encerra('O rival saiu do duelo.'); });
         }
@@ -7695,7 +7730,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const S = mp.sala; if (!S) return;
             bonecos.forEach(c => c.visible = false);
             S.nomes.forEach((n, i) => { const c = salaBoneco(i, n[2] || 'padrao'); c.visible = true; c.position.set((i - (S.nomes.length - 1) / 2) * 0.8, 0, 0); });
-            aviso(`Sala ${S.codigo} • ${S.nomes.length}/${MAX_SALA}\n${S.nomes.map(n => n[1]).join(' • ')}` + (S.host ? '' : '\nEsperando o criador dar o play…'));
+            aviso(`${S.zumbi ? '🧟 Sala zumbi' : 'Sala'} ${S.codigo} • ${S.nomes.length}/${S.max || MAX_SALA}\n${S.nomes.map(n => n[1]).join(' • ')}` + (S.host ? '' : '\nEsperando o criador dar o play…'));
             $mp('sala-play').style.display = S.host && !mp.on ? 'inline-block' : 'none';
             $mp('sala-play').disabled = S.nomes.length < 2;
         }
@@ -7704,25 +7739,38 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         function salaEnvia(m) { // tudo que o jogo manda passa por aqui
             const S = mp.sala;
-            if (!S || !['p', 'tiro', 'dano', 'morri'].includes(m.t)) return;
+            if (!S || !['p', 'tiro', 'dano', 'morri', 'z', 'hit', 'matou', 'fim', 'mordida', 'grito', 'cuspe', 'ajuda', 'levanta', 'ergui'].includes(m.t)) return;
+            if (m.t === 'hit' || m.t === 'grito') m.z = m.id;
+            if (m.t === 'hit') m.para = 0;
+            if (m.t === 'mordida' || m.t === 'matou') m.para = mp.para;
             m.id = S.eu;
             if (m.t === 'p') m.n = btoa(String.fromCharCode(...new Uint8Array(Int16Array.from(m.n, v => Math.round(v * 8000)).buffer)));
             if (m.t === 'dano') m.para = mp.para;
+            if (m.t === 'ajuda' || m.t === 'levanta') m.para = m.quem;
             if (m.t === 'morri') m.por = mp.por;
             if (!S.host) return S.host0.open && S.host0.send(m);
             salaEspalha(m);
         }
         function salaRecebe(m) {
             const S = mp.sala; if (!S) return;
-            if (m.t === 'lista') { S.eu = m.eu; S.nomes = m.nomes; salaLimpa(); salaLista(); }
-            else if (m.t === 'play') salaComeca();
+            if (m.t === 'lista') { S.zumbi = m.z; S.max = m.max; S.eu = m.eu; S.nomes = m.nomes; salaLimpa(); salaLista(); }
+            else if (m.t === 'play') { S.zumbi = !!m.z; salaComeca(); }
             else if (!mp.on) return;
             else if (m.t === 'p') { const j = S.outros.get(m.id) || salaOutro(m.id); if (j && m.s > j.visto) { j.visto = m.s; m.n = Array.from(new Int16Array(Uint8Array.from(atob(m.n), c => c.charCodeAt(0)).buffer), v => v / 8000); j.alvo = m; } }
             else if (m.t === 'tiro') mpRecebeTiro(m);
-            else if (m.t === 'dano' && m.para === S.eu) { mp.por = m.id; mpDano(m); }
+            else if (m.t === 'dano' && m.para === S.eu && !mp.coop) { mp.por = m.id; mpDano(m); }
+            else if (m.t === 'mordida' && m.para === S.eu) mpDano(m);
+            else if (m.t === 'z') recebeHorda(m);
+            else if (m.t === 'hit') { mp.para = m.id; acertoAmigo({ id: m.z, d: m.d, c: m.c, perna: m.perna }); }
+            else if (m.t === 'matou' && m.para === S.eu) Prog.ganha(m.c ? 40 : 25, m.c ? 8 : 5, m.c ? 'c' : 'z');
+            else if (m.t === 'grito') { const z = npcs.find(q => q.id === m.z); if (z) gritar(z); }
+            else if (m.t === 'cuspe') lancaGosma(m.d);
+            else if (m.t === 'fim') fimCoop(m.r);
+            else if (['ajuda', 'levanta', 'ergui'].includes(m.t)) window.ajudaRede?.(m);
             else if (m.t === 'morri') {
-                if (m.por === S.eu) { mp.eu++; placar(); }
-                const j = S.outros.get(m.id); if (j && j.alvo) { j.alvo.m = 1; j.corpo.raiz.visible = false; }
+                if (mp.coop) { if (mp.host) perdeVida(m.id); }
+                else if (m.por === S.eu) { mp.eu++; placar(); }
+                const j = S.outros.get(m.id); if (j && j.alvo && !mp.coop) { j.alvo.m = 1; j.corpo.raiz.visible = false; }
             }
         }
         function salaOutro(id) {
@@ -7733,6 +7781,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         function salaLimpa() { // tira da partida quem já saiu
             const S = mp.sala;
             S.outros.forEach((j, id) => { if (!S.nomes.some(n => n[0] === id)) { j.corpo.raiz.visible = false; S.outros.delete(id); } });
+            confereEquipe();
         }
         function salaQuadro() {
             mp.sala.outros.forEach(j => { remoto = j.corpo; mp.alvo = j.alvo; moveRemoto(); });
@@ -7750,11 +7799,12 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         function salaComeca() {
             const S = mp.sala;
-            mp.on = true; mp.coop = false; mp.eu = mp.ele = 0; mp.q = 0; Prog.descarta(); mp.ping = null; graficos(true);
+            mp.on = true; mp.coop = !!S.zumbi; mp.host = S.host; mp.acabou = false; mp.vidas = 1; S.caidos = new Set(); mp.caido = false; mp.eu = mp.ele = 0; mp.q = 0; Prog.descarta(); mp.ping = null; graficos(true);
             placar(); placarEl.style.display = 'block'; $mp('kills').parentElement.style.display = 'none';
             zumbisLigados = false; npcs.forEach(removeBody); npcs.length = 0;
             corposSala.forEach(c => c.raiz.visible = false);
             nascer(Math.max(0, S.nomes.findIndex(n => n[0] === S.eu)));
+            if (mp.coop) { zumbisLigados = true; zeraHorda(); placar(); graficos(true); if (S.host) aquece(); }
             tela('espera'); aviso(''); $mp('sala-play').style.display = 'none'; startGame(); abertura();
         }
         function salaNova(host, codigo) {
@@ -7770,12 +7820,12 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 if (mp.peer !== peer || peer.open) return;
                 if (e.type === 'unavailable-id' && tentativa < 3) { peer.destroy(); criaSala(tentativa + 1); } else encerra(FALHA);
             });
-            peer.on('open', () => { salaNova(true, c); mp.sala.nomes = [[0, meuNome(), minhaSkin]]; salaLista(); });
-            const lista = () => { mp.sala.cons.forEach((x, id) => x.open && x.send({ t: 'lista', eu: id, nomes: mp.sala.nomes })); salaLimpa(); salaLista(); };
+            peer.on('open', () => { salaNova(true, c); mp.sala.zumbi = !!mp.querZumbi; mp.sala.max = mp.querZumbi ? 3 : MAX_SALA; mp.sala.nomes = [[0, meuNome(), minhaSkin]]; salaLista(); });
+            const lista = () => { mp.sala.cons.forEach((x, id) => x.open && x.send({ t: 'lista', eu: id, nomes: mp.sala.nomes, z: mp.sala.zumbi, max: mp.sala.max })); salaLimpa(); salaLista(); };
             peer.on('connection', con => {
                 let id = null;
                 con.on('open', () => {
-                    if (!mp.sala || mp.on || mp.sala.nomes.length >= MAX_SALA) { con.send({ t: 'fora' }); return setTimeout(() => con.close(), 500); }
+                    if (!mp.sala || mp.on || mp.sala.nomes.length >= mp.sala.max) { con.send({ t: 'fora' }); return setTimeout(() => con.close(), 500); }
                     id = prox++; mp.sala.cons.set(id, con); mp.sala.nomes.push([id, String(con.metadata?.nome || 'Jogador').slice(0, 14), String(con.metadata?.skin || 'padrao')]); lista();
                 });
                 con.on('data', m => {
@@ -7809,10 +7859,10 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         caixaMP.addEventListener('click', e => {
             const a = e.target.closest('button')?.dataset.a;
-            if (a === 'sala') criaSala();
+            if (a === 'sala' || a === 'sala-zumbi') { mp.querZumbi = a === 'sala-zumbi'; criaSala(); }
             if (a === 'sala-entrar') { mp.querSala = true; codigo = ''; tela('teclas'); aviso('Digite o código: _ _ _ _'); }
             if (a === 'entrar') mp.querSala = false;
-            if (a === 'sala-play' && mp.sala && mp.sala.host && mp.sala.nomes.length > 1) { salaEspalha({ t: 'play' }); salaComeca(); }
+            if (a === 'sala-play' && mp.sala && mp.sala.host && mp.sala.nomes.length > 1) { salaEspalha({ t: 'play', z: mp.sala.zumbi }); salaComeca(); }
         });
         tela('menu');
 
@@ -8321,7 +8371,7 @@ function poseBranca() {
 
         function animate() {
             restauraBranca(); restauraEmote();
-            restoreFeet();
+            restoreFeet(); window.solta?.();
             const armaReal = maosVazias ? [usingPistol, usingDoze, usingFlint, usingKar] : null; // só guarda se for trocar
             if (maosVazias) { usingPistol = true; usingDoze = false; usingFlint = false; usingKar = false; }
             let actualX = 0, actualZ = 0;
@@ -8331,7 +8381,8 @@ function poseBranca() {
                 if (keys['ArrowRight']) camYaw -= 0.04;
                 if (keys['ArrowUp']) camPitch = Math.max(-0.55, camPitch - 0.025);
                 if (keys['ArrowDown']) camPitch = Math.min(0.95, camPitch + 0.025);
-                if (aimHeld) aimT = Math.max(aimT, 2); // botão direito segura a mira
+                if (miraFixa && (dead || branca)) fixaMira(false);
+                if (aimHeld || miraFixa) aimT = Math.max(aimT, 2); // botão direito ou botão de mira
                 // um toque = um tiro; segurar = rajada
                 if ((shootActive || mouseShoot) && performance.now() - holdStart >= HOLD_MS) shoot();
 
@@ -8372,7 +8423,7 @@ function poseBranca() {
                 const want = dirLen > 0.05 ? spd * Math.min(1, mag) / dirLen : 0;
                 const input = dirLen > 0.05, cur = Math.hypot(velX, velZ);
                 // só o botão próprio atira correndo (pistola e SUB)
-                hipRun = !cover && aimT > 0 && !usingDoze && !usingFlint && !ducking && rollF < 0 && hipMode && input && !aimHeld;
+                hipRun = !cover && aimT > 0 && !usingDoze && !usingFlint && !ducking && rollF < 0 && hipMode && input && !aimHeld && !miraFixa;
                 const reverse = input && velX * dirX + velZ * dirZ < -0.5 * cur * dirLen;
                 if (onGround) {
                     if ((!input || reverse) && cur > 0.1) braking = true;
@@ -8430,7 +8481,7 @@ function poseBranca() {
                     if (dirJump) {
                         const launch = Math.max(cur, isRunning ? speedRun : 0.11) / dirLen;
                         velX = dirX * launch; velZ = dirZ * launch;
-                        if (aimT <= 0 && rollF < 0) avatarYaw = Math.atan2(dirX, dirZ);
+                        if (aimT <= 0 && rollF < 0 && !mp.caido) avatarYaw = Math.atan2(dirX, dirZ);
                     }
                 }
                 if (climb) {
@@ -8503,10 +8554,10 @@ function poseBranca() {
                     avatarYaw = lerpAngle(avatarYaw, costas + sentido * Math.PI * smooth(0, 1, cover.k), 0.5);
                 } else if (naQuina) {
                     avatarYaw = lerpAngle(avatarYaw, Math.atan2(cover.eixo === 'x' ? cover.quina : 0, cover.eixo === 'z' ? cover.quina : 0), 0.3);
-                } else if (aiming && !hipRun) {
+                } else if (aiming && !hipRun && !mp.caido) {
                     avatarYaw = lerpAngle(avatarYaw, camYaw + Math.PI, 0.4);
-                } else if (rollF < 0 && speed > 0.008 && !(cover && cover.fase === 'no' && !cover.mira)) avatarYaw = lerpAngle(avatarYaw, Math.atan2(actualX, actualZ), 0.18);
-                avatar.rotation.y = avatarYaw - 0.9 * aimW * (naQuina ? 0 : 1); // torso de lado ao atirar, cintura só um pouco
+                } else if (!mp.caido && rollF < 0 && speed > 0.008 && !(cover && cover.fase === 'no' && !cover.mira)) avatarYaw = lerpAngle(avatarYaw, Math.atan2(actualX, actualZ), 0.18);
+                avatar.rotation.y = avatarYaw - 0.9 * aimW * (naQuina || mp.caido ? 0 : 1); // torso de lado ao atirar, cintura só um pouco
 
                 // Inclina com a aceleração: para frente ao arrancar, para trás ao frear,
                 // para dentro nas curvas
@@ -8791,6 +8842,9 @@ function poseBranca() {
                 rig.head.rotation.x += (mix(.3, .45) - rig.head.rotation.x) * cairK;
             }
             poseDano();
+            if (mp.caido && (desenhar || wantShot)) window.poseCaido?.();
+            else if (desenhar) window.poseAjuda?.();
+            // // 1x por quadro desenhado, para não pesar
             if (desenhar || (lobby && lobby.aberto)) { updateScarf(actualX, actualZ); updateCoat(actualX, actualZ); } // panos: 1x por quadro
 
             // Câmera orbita em volta do personagem
@@ -8807,6 +8861,8 @@ function poseBranca() {
             const headH = rig.head.getWorldPosition(new THREE.Vector3()).y - player.position.y;
             if (duckK < 0.01 && rollF < 0 && vaultF < 0 && !climb) standH = standH ? standH + (headH - standH) * 0.1 : headH;
             const drop = rollF >= 0 ? rollK * 0.35 : (duckK < 0.01 ? 0 : Math.max(0, standH - headH));
+            caidoK += ((mp.caido && window.noChao?.() ? 1 : 0) - caidoK) * .08; // só abaixa quando ele bate no chão
+            pertoK += ((mp.caido ? 1 : 0) - pertoK) * .1; // já chega perto da cabeça enquanto cai
             const enquadra = aim => { // posição da câmera com o zoom em 'aim' (0 = sem mirar, 1 = mirando)
                 const dist = 2.8 - 1.15 * camK - 2.25 * aim * (cover ? 0.6 : 1), lift = 0.45 - 0.25 * aim;
                 const offset = new THREE.Vector3(0, lift + 2.2 - 0.45 * aim - 0.55 * camK - drop + camBob, dist);
@@ -8817,6 +8873,14 @@ function poseBranca() {
                 const side = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw)).multiplyScalar(Math.min(1.0, halfW * (0.55 + 0.23 * aim)) * (1 - camK)).add(camLado);
                 const pos = player.position.clone().add(offset).add(side);
                 const foco = player.position.clone().add(new THREE.Vector3(0, lift + 1.55 - drop + camBob * 0.5, 0)).add(side);
+                if (pertoK > .001) {
+                    const lado = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw)).multiplyScalar(.55);
+                    const cabeca = player.position.clone().add(new THREE.Vector3(0, .48 + 1.15 * (1 - smooth(0, 1, caidoK)), 0)).add(lado); // altura de pé até bater no chão
+                    const atras = new THREE.Vector3(0, 0, 1.9).applyAxisAngle(new THREE.Vector3(1, 0, 0), camPitch - .22).applyAxisAngle(new THREE.Vector3(0, 1, 0), camYaw).add(cabeca);
+                    atras.y = Math.max(player.position.y + .3, atras.y);
+                    const k = smooth(0, 1, pertoK);
+                    cabeca.y += .28; pos.lerp(atras, k); foco.lerp(cabeca, k);
+                }
                 return { pos, foco };
             };
             const base = enquadra(0);
@@ -8843,6 +8907,16 @@ function poseBranca() {
             if (usingPistol) camera.position.y += kick * 0.05;
             camera.position.y -= stepShake * 0.01;
             camera.lookAt(alvoCamera);
+            const baq = window.baqueCam?.() || 0;
+            if (baq) { camera.position.y -= .32 * baq; camera.rotateX(-.06 * baq); camera.rotateZ(.08 * baq); }
+            const tonto = window.bambeia?.() || 0;
+            if (tonto > 0) { // a câmera balança junto com o tropeço e a queda
+                const h = performance.now();
+                camera.position.x += Math.cos(camYaw) * .16 * Math.sin(h / 120) * tonto;
+                camera.position.z -= Math.sin(camYaw) * .16 * Math.sin(h / 120) * tonto;
+                camera.position.y += .08 * Math.sin(h / 75) * tonto;
+                camera.rotateZ(.07 * Math.sin(h / 150) * tonto);
+            }
             if (abalo > 0.02) { // grito e pisadas do gordão
                 camera.position.x += (Math.random() - .5) * .16 * abalo;
                 camera.position.y += (Math.random() - .5) * .16 * abalo;
@@ -8988,7 +9062,7 @@ function poseBranca() {
             const armas = [['SUB', 'gcard', 'g', () => [gunBody, gunBarrel, rifleExtras]], ['Pistola', 'pcard', 'p', () => [pistol]],
                 ['Doze', 'dcard', 'd', () => [gunStock, doze]], ['Pederneira', 'fcard', 'f', () => [flint]], ['Kar98k', 'kcard', 'k', null], ['FAL', 'falcard', 'l', () => [falMao]]];
             const abas = [['Personagem', 'card', 's', null], ...armas];
-            const modos = ['🏘️ Vila livre', '🧟 Zumbis', '⚔️ Duelo online'];
+            const modos = ['🏘️ Vila livre', '🧟 Zumbis', '⚔️ Modo online'];
             const base = new THREE.Vector3(); let frente = 0, quadroLb = 0, tela = 'inicio', arma = 4, modo = +localStorage.getItem('jogo3d-modo') || 0, escondidos = [], modelo = null, ang = 0, dedo = null, parado = 0;
             const el = document.createElement('div'); el.id = 'lobby';
             el.innerHTML = '<div id="lb-perfil"><svg viewBox="0 0 60 36" fill="#b9b9bd"><path d="M0 2l30 18L60 2l-8 11-22 15L8 13z"/><path d="M14 22l16 10 16-10-16 14z"/></svg><div><b></b><small>NÍVEL 12 <i></i></small></div></div><div id="lb-moedas">🪙 <b>12.350</b> <span>+</span></div><div id="lb-topo"><button type="button" id="lb-volta">⬅ Voltar</button><b id="lb-titulo"></b><div id="lb-secao"></div></div><div id="lb-baixo"><div id="lb-dica">👆 Deslize o dedo para girar</div><div id="lb-abas"></div><div id="lb-skins"></div></div>';
@@ -9186,7 +9260,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             const daAba = o => !!Prog.preco(o) === (secao === 'skins'); // loja: só o que falta; inventário: só o comprado
             function vai(s, t) { if (equipada && skinAtual() !== equipada) equipada.click(); secao = s; abre(t); }
             function menu() {
-                $('#lb-titulo').textContent = { inicio: '', armas: '', mochila: 'Minhas armas', personagem: '', modos: 'Modo de jogo', duelo: 'Duelo online', config: 'Opções' }[tela];
+                $('#lb-titulo').textContent = { inicio: '', armas: '', mochila: 'Minhas armas', personagem: '', modos: 'Modo de jogo', duelo: 'Modo online', config: 'Opções' }[tela];
                 $('#lb-baixo').style.marginBottom = tela === 'armas' || tela === 'personagem' ? '0' : 'auto'; // seletor colado embaixo
                 $('#lb-volta').style.display = tela === 'inicio' ? 'none' : '';
                 $('#lb-dica').style.display = tela === 'armas' || tela === 'personagem' ? '' : 'none';
@@ -9196,7 +9270,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     if (secao !== 'armas') topo.push(botao('Personagem', tela === 'personagem', () => vai(secao, 'personagem'), 'sub '), botao('De arma', tela === 'armas', () => vai(secao, 'armas'), 'sub '));
                 }
                 $('#lb-secao').replaceChildren(...topo);
-                el.classList.toggle('inicio', tela === 'inicio');
+                el.classList.toggle('inicio', tela === 'inicio'); el.classList.toggle('modos', tela === 'modos');
                 el.classList.toggle('vitrine', tela === 'armas' || tela === 'mochila'); // loja de armas organizada em grade
                 if (tela === 'inicio') {
                     abas = [menuBtn('play', 'JOGAR', jogar, 'mn jogar'), menuBtn('', 'MODO: ' + modos[modo] + '  ▸', () => abre('modos'), 'mn modo'),
@@ -9239,7 +9313,10 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     graficos(false, cenaLobby); menu(); })), botao('Mais FPS: ' + (turbo ? 'ligado' : 'desligado'), turbo, () => {
                     turbo = !turbo; try { localStorage.setItem('maisfps', turbo ? '1' : '0'); } catch (e) {}
                     graficos(false, cenaLobby); menu(); }), controlesSom()];
-                else if (tela === 'modos') abas = modos.map((m, i) => botao(m, i === modo, () => { modo = i; abre('inicio'); }));
+                else if (tela === 'modos') abas = modos.map((m, i) => {
+                    const b = botao(m, i === modo, () => { modo = i; abre('inicio'); }, 'cartao'), d = document.createElement('small');
+                    d.textContent = ['Ande e explore sem perigo', 'Sobreviva às hordas', 'Jogue com amigos ou contra o bot'][i];
+                    b.append(d); return b; });
                 $('#lb-abas').replaceChildren(...abas); $('#lb-skins').replaceChildren(...itens);
             }
             function jogar() {
@@ -9354,7 +9431,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
 <script>
     // --- EDITOR DE HUD ---
     (() => {
-        const ids = ['btn-run', 'btn-duck', 'btn-jump', 'btn-shoot', 'btn-hip', 'btn-roll', 'btn-reload', 'wsel', 'hud', 'hp-box', 'ammo', 'btn-emote', 'btn-cover', 'btn-maos',
+        const ids = ['btn-run', 'btn-duck', 'btn-jump', 'btn-shoot', 'btn-mira', 'btn-hip', 'btn-roll', 'btn-reload', 'wsel', 'hud', 'hp-box', 'ammo', 'btn-emote', 'btn-cover', 'btn-maos',
             'joy-base', 'btn-sky', 'btn-hud', 'lb-engrenagem', 'crosshair', 'btn-cofre', 'placar', 'btn-armas', 'fps-box', 'horda-box'];
         const items = ids.map(id => document.getElementById(id)).filter(Boolean);
         const escondidos = ['crosshair', 'btn-cofre', 'btn-cover', 'btn-emote', 'btn-maos'];
@@ -12829,15 +12906,18 @@ class PeerFB {
     const auth = firebase.auth(), db = firebase.firestore(), perfis = db.collection('perfis');
     let eu = null, perfil = null, pedidos = [], amigos = [], convites = [], paradas = [];
     const el = (tag, texto, css) => { const o = document.createElement(tag); if (texto) o.textContent = texto; if (css) o.style.cssText = css; return o; };
-    const botao = (texto, acao) => { const o = el('button', texto, 'border:2px solid #fff;border-radius:10px;background:transparent;color:#fff;font:bold 13px Arial;padding:8px 10px;margin:3px'); o.type = 'button'; o.onclick = () => Promise.resolve(acao()).catch(e => aviso('Não deu certo: ' + (e.code || e.message))); return o; };
+    const botao = (texto, acao) => { const o = el('button', texto); o.className = 'am-btn'; o.type = 'button'; o.onclick = () => Promise.resolve(acao()).catch(e => aviso('Não deu certo: ' + (e.code || e.message))); return o; };
     const abre = botao('👥 Amigos', () => { painel.style.display = 'block'; desenha(); });
-    abre.style.cssText += 'position:fixed;right:10px;top:60px;z-index:62;background:rgba(15,23,42,.9);display:none';
-    const painel = el('div', '', 'display:none;position:fixed;inset:0;z-index:70;overflow:auto;background:#0f172a;color:#fff;font:14px Arial;padding:16px;text-align:center');
-    const topo = el('div'), busca = el('input', '', 'width:60%;padding:10px;border-radius:10px;border:0;font-size:15px'), lista = el('div'), nota = el('div', '', 'min-height:20px;margin:8px;color:#facc15');
-    busca.placeholder = 'Nome ou ID';
+    abre.id = 'am-abre';
+    const painel = el('div'), janela = el('div'), cabeca = el('div'), topo = el('div'), procurar = el('div'), busca = el('input'), lista = el('div'), nota = el('div');
+    painel.id = 'am'; janela.id = 'am-janela'; cabeca.className = procurar.className = 'am-linha'; nota.id = 'am-nota';
+    busca.placeholder = 'Nome ou ID do amigo';
+    cabeca.append(topo, botao('✕', () => painel.style.display = 'none'));
+    procurar.append(busca, botao('Procurar', procura));
+    janela.append(cabeca, procurar, nota, lista); painel.append(janela);
     const aviso = t => nota.textContent = t;
-    painel.append(botao('✕ Fechar', () => painel.style.display = 'none'), topo, busca, botao('Procurar', procura), nota, lista);
     document.body.append(abre, painel);
+    document.addEventListener('click', e => { if (e.target.closest?.('[data-a="amigos"]')) abre.click(); });
     // o lobby esconde tudo que não é dele: estes dois precisam continuar visíveis
     [abre, painel].forEach(o => o.style.setProperty('visibility', 'visible', 'important'));
     setInterval(() => abre.style.display = document.body.classList.contains('no-lobby') ? 'block' : 'none', 400);
@@ -12884,7 +12964,7 @@ class PeerFB {
     }
     async function convida(a) {
         const S = mp.sala;
-        if (!S || !S.host || mp.on) return aviso('Crie uma sala primeiro (Duelo online → Criar sala).');
+        if (!S || !S.host || mp.on) return aviso('Crie uma sala primeiro (Modo online → Criar sala).');
         await perfis.doc(a.uid).collection('convites').doc(eu.uid).set({ nome: perfil.nome, sala: S.codigo, hora: Date.now() });
         aviso('Convite enviado para ' + a.nome);
     }
@@ -12896,16 +12976,448 @@ class PeerFB {
         aviso('');
     }
     function desenha(achados) {
-        topo.replaceChildren(el('h3', perfil ? `${perfil.nome} • seu ID: ${perfil.id}` : 'Entre com o Google (no seu perfil) para usar amigos.'));
-        const linha = (texto, ...bs) => { const d = el('div', '', 'margin:6px 0'); d.append(el('span', texto + ' '), ...bs); lista.append(d); };
+        topo.replaceChildren(el('h3', 'Amigos'), el('small', perfil ? `${perfil.nome} • seu ID: ${perfil.id}` : 'Entre com o Google (no seu perfil) para usar amigos.'));
         lista.replaceChildren();
-        convites.forEach(c => linha(`🎮 ${c.nome} chamou para a sala`, botao('Entrar', () => aceitaConvite(c))));
-        (achados || []).forEach(p => linha(`${p.nome} (ID ${p.id})`, botao('Adicionar', async () => {
-            await perfis.doc(p.uid).collection('pedidos').doc(eu.uid).set({ nome: perfil.nome }); aviso('Pedido enviado.'); })));
-        pedidos.forEach(p => linha(`${p.nome} quer ser seu amigo`, botao('Aceitar', () => aceita(p)), botao('Recusar', () => perfis.doc(eu.uid).collection('pedidos').doc(p.uid).delete())));
-        if (perfil) lista.append(el('h4', `Amigos (${amigos.length})`));
-        amigos.forEach(a => linha(a.nome, botao('Convidar', () => convida(a))));
+        const secao = (titulo, itens, linha, vazio) => {
+            if (!itens.length && !vazio) return;
+            lista.append(el('h4', titulo));
+            if (!itens.length) return lista.append(el('p', vazio));
+            itens.forEach(i => { const [texto, ...bs] = linha(i), d = el('div'), g = el('div'); d.className = 'am-linha am-item'; g.append(...bs); d.append(el('span', texto), g); lista.append(d); });
+        };
+        secao('Convites para jogar', convites, c => [`🎮 ${c.nome}`, botao('Entrar', () => aceitaConvite(c))]);
+        secao('Pedidos de amizade', pedidos, p => [p.nome, botao('Aceitar', () => aceita(p)), botao('Recusar', () => perfis.doc(eu.uid).collection('pedidos').doc(p.uid).delete())]);
+        secao('Resultado da busca', achados || [], p => [`${p.nome} (ID ${p.id})`, botao('Adicionar', async () => {
+            await perfis.doc(p.uid).collection('pedidos').doc(eu.uid).set({ nome: perfil.nome }); aviso('Pedido enviado.'); })]);
+        if (perfil) secao(`Meus amigos (${amigos.length})`, amigos, a => [a.nome, botao('Convidar', () => convida(a))], 'Procure pelo nome ou ID para adicionar.');
     }
+})();
+</script>
+<style>
+/* modo online e amigos com o metal do lobby */
+#mp,#am,#am-abre{font-family:"Barlow Condensed","Roboto Condensed",sans-serif-condensed,Arial!important}
+#mp button,#am button,#am-abre{font:italic 700 16px "Barlow Condensed","Roboto Condensed",sans-serif-condensed,Arial!important;color:#eee!important;border:0!important;border-radius:0!important;padding:10px 14px!important;margin:3px!important;text-shadow:0 2px 2px #000;
+background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 2px,transparent 2px 6px),linear-gradient(180deg,#3a3a3f,#19191c)!important;
+box-shadow:inset 0 0 0 1px #6a6a70,inset 0 -5px 0 rgba(0,0,0,.6),inset 6px 0 0 #b3261e;clip-path:polygon(.7em 0,100% 0,100% calc(100% - .7em),calc(100% - .7em) 100%,0 100%,0 .7em)}
+#mp button:active,#am button:active,#am-abre:active{transform:scale(.96);filter:brightness(.75)}
+#mp button:disabled{opacity:.45}
+#mp #sala-play{font-size:22px!important;min-width:12em;box-shadow:inset 0 0 0 2px #c9952f,inset 0 -6px 0 rgba(0,0,0,.6),inset 9px 0 0 #f59e0b}
+#mp{width:min(96vw,540px);max-height:calc(100vh - 70px)!important;overflow-y:auto}
+#mp-menu{width:100%;flex-wrap:wrap;gap:8px;justify-content:center}
+#mp-menu[style*="block"]{display:flex!important}
+.mp-card{flex:1 1 220px;display:flex;flex-direction:column;align-items:stretch;padding:6px;background:rgba(12,12,14,.85);box-shadow:inset 0 0 0 1px #55555a}
+#mp h4,#am h4{margin:8px 4px 4px;font:italic 700 15px "Barlow Condensed","Roboto Condensed",Arial;text-transform:uppercase;text-align:left;color:#f59e0b}
+#am-abre{position:fixed;right:10px;top:60px;z-index:62;display:none}
+#am{display:none;position:fixed;inset:0;z-index:70;overflow:auto;background:rgba(2,6,23,.93);color:#fff;padding:12px;box-sizing:border-box}
+#am-janela{max-width:520px;margin:0 auto;padding:10px;background:#121214;box-shadow:inset 0 0 0 1px #55555a}
+.am-linha{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.am-item{padding:4px 6px;margin:4px 0;background:#222226}
+.am-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-item>div{flex:none}
+#am h3{margin:0;font:italic 700 24px "Barlow Condensed","Roboto Condensed",Arial;text-transform:uppercase}
+#am small,#am p{color:#aaa}
+#am input{flex:1;min-width:0;padding:10px;border:0;background:#2a2a2e;color:#fff;font-size:16px;box-shadow:inset 0 0 0 1px #6a6a70}
+#am-nota{min-height:20px;margin:6px;color:#facc15;text-align:center}
+</style>
+<style>
+/* escolha de modo em cartões */
+#lobby.modos #lb-baixo{align-self:center;width:min(96%,760px);margin:auto 0!important}
+#lobby.modos #lb-abas{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:10px;width:100%;max-height:75vh;padding:4px}
+#lobby.modos #lb-abas button.cartao{flex:1 1 180px;max-width:240px;min-height:7em;margin:0;padding:1em;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.5em;
+font:italic 700 1.35em "Barlow Condensed","Roboto Condensed",sans-serif-condensed,Arial;text-transform:uppercase;color:#d4d4d6;border:0;border-radius:0;
+background:linear-gradient(180deg,#3a3a3f,#19191c);box-shadow:inset 0 0 0 1px #6a6a70,inset 0 -6px 0 #b3261e;clip-path:polygon(.8em 0,100% 0,100% calc(100% - .8em),calc(100% - .8em) 100%,0 100%,0 .8em)}
+#lobby.modos #lb-abas button.cartao.on{color:#fff;box-shadow:inset 0 0 0 2px #c9952f,inset 0 -8px 0 #f59e0b}
+#lobby.modos button.cartao small{font-size:.65em;text-transform:none;color:#aaa}
+</style>
+<script>
+// ====== CAÍDO: de costas, se arrasta com um braço e só usa a pistola ======
+(() => {
+    const morre = killPlayer, renasce = revive, troca = equipWeapon, maos = setMaos, saca = sacaBranca, soco = golpeia, quadro = animate;
+    let queda = 0, t = 0, quadros = 0, embalo = 0, corpo = 0;
+    const ida = [0, 0];
+    // quanto do puxão já foi feito (0 a 1): começa leve, faz força, assenta
+    const curso = s => (.4 * s + .6 * (1 - Math.cos(Math.PI * s)) / Math.PI) / (.4 + 1.2 / Math.PI);
+    const sozinho = () => !mp.on && zumbisLigados;
+    function cai() {
+        if (mp.caido) return;
+        mp.caido = true; subiu = 0; recuo = 0; baque = false; quadros = 0; queda = performance.now(); hp = 0; releaseInputs(); mostraVida();
+        tem[1] = true; swapF = -1; swapModo = 0; maos(false); troca(1); gunPivot.visible = true; holsters[1].visible = false;
+        corpo = camYaw + Math.PI; rumo[0] = 0; rumo[1] = 1; ida[0] = Math.sin(corpo); ida[1] = Math.cos(corpo);
+        if (sozinho()) return;
+        if (mp.host) perdeVida(); else envia({ t: 'morri' });
+    }
+    killPlayer = push => { if (mp.caido) return; if (mp.on && mp.coop) return cai(); morre(push); }; // caído só existe no online
+    revive = () => { mp.caido = false; renasce(); };
+    equipWeapon = w => troca(mp.caido ? 1 : w);
+    setMaos = v => maos(mp.caido ? false : v);
+    sacaBranca = w => { if (!mp.caido) saca(w); };
+    golpeia = () => { if (!mp.caido) soco(); };
+
+    animate = () => {
+        if (mp.caido && !mp.on && !zumbisLigados) { mp.caido = false; hp = 200; mostraVida(); }
+        cuidaAjuda();
+        if (!mp.caido) {
+            magChao.visible = magVelho.visible = false; subiu = 0;
+            if (!(carga > 0)) { if (ajoelhado) { ajoelhado = false; gunPivot.visible = !maosVazias; } return quadro(); }
+            const ax = player.position.x, az = player.position.z, a = alvoAj[1].raiz.position;
+            avatarYaw = Math.atan2(a.x - ax, a.z - az); ajoelhado = true; gunPivot.visible = false;
+            quadro();
+            player.position.x = ax; player.position.z = az; // parado enquanto ajuda
+            return;
+        }
+        const x = player.position.x, z = player.position.z;
+        // sozinho não tem quem levante: a vida escorre por 35 s e depois morre de vez
+        if (sozinho() && isPlaying && ++quadros >= 35 * 60) { mp.caido = false; morre(new THREE.Vector3()); return quadro(); }
+        hp = 0; ducking = false; rollReq = false; rollF = -1; vy = Math.min(vy, 0); setRun(false);
+        avatarYaw = corpo;
+        quadro();
+        if (sozinho()) { // barra descendo devagar (o hp fica 0 para os inimigos)
+            const resta = Math.max(0, 1 - quadros / (35 * 60));
+            mostraVida(); hpEl.style.width = resta * 100 + '%';
+            const num = document.getElementById('hp-num'); if (num) num.textContent = Math.ceil(resta * 200);
+        }
+        // arrasta: o braço puxa (0 a .5), depois a perna empurra (.5 a 1), sem parar no meio
+        // a câmera é livre: o corpo só vira para ela quando mira ou atira
+        const mirando = aimT > 0 || shootActive || mouseShoot;
+        if (mirando) corpo = lerpAngle(corpo, camYaw + Math.PI, .15);
+        const mx = player.position.x - x, mz = player.position.z - z, n = Math.hypot(mx, mz), anda = n > .004 && performance.now() - queda > 1300; // não arrasta enquanto cai
+        if (anda) {
+            if (!mirando) corpo = lerpAngle(corpo, Math.atan2(-mx, -mz), .09); // arrasta de costas: cabeça na frente, pés para trás
+            const fx = Math.sin(corpo), fz = Math.cos(corpo);
+            ida[0] += (mx / n - ida[0]) * .08; ida[1] += (mz / n - ida[1]) * .08;
+            const m = Math.hypot(ida[0], ida[1]) || 1;
+            rumo[0] += ((ida[0] * fz - ida[1] * fx) / m - rumo[0]) * .12; rumo[1] += ((ida[0] * fx + ida[1] * fz) / m - rumo[1]) * .12;
+        }
+        embalo += ((anda ? 1 : 0) - embalo) * .07;
+        let passo = 0;
+        const metade = t < .5 ? 0 : .5, s0 = (t - metade) * 2;
+        // parado, termina o movimento para mão e pé voltarem ao chão
+        const s1 = s0 + (anda ? Math.max(.15, embalo) : s0 > .001 ? .8 : 0) / 36;
+        if (anda) passo = .5 * (curso(Math.min(1, s1)) - curso(s0) + (s1 > 1 ? curso(s1 - 1) : 0));
+        t = (!anda && s0 > .001 && s1 >= 1 ? metade + .5 : metade + s1 / 2) % 1;
+        const m = Math.hypot(ida[0], ida[1]) || 1;
+        player.position.x = x + (anda ? ida[0] / m * passo : 0); player.position.z = z + (anda ? ida[1] / m * passo : 0);
+        // tropeçando: vai indo para trás de verdade, perdendo força até bater no chão
+        const tau = Math.min(1, (performance.now() - queda) / 1125), ja = 2 * (1 - (1 - tau) * (1 - tau));
+        if (ja > recuo) {
+            const d = (ja - recuo) / m, [nx, nz, bx, bz] = andaSemTravar(-ida[0] * d, -ida[1] * d);
+            if (!bx) player.position.x = nx;
+            if (!bz) player.position.z = nz;
+            recuo = ja;
+        }
+    };
+
+    // queda e arrasto. u: 0 em pé → 1 no chão; f: fase da braçada
+    const suave = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    // caído de lado, apoiado no braço esquerdo. As direções são no chão: x = esquerda, y = cima, z = para onde os pés apontam
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion();
+    const EIXO_X = V3(1, 0, 0), EIXO_Y = V3(0, 1, 0), BAIXO = V3(0, -1, 0);
+    function deita(raiz, no, u, rasteja, voltar) {
+        // 0 a .45: tropeça; .45 a .75: despenca; depois bate no chão e assenta
+        const w = Math.max(0, Math.min(1, (u - .4) / .4)), e = Math.pow(w, 1.6);
+        let k = suave(w), mole = Math.sin(Math.PI * w), agora = performance.now();
+        const guarda = o => voltar.push([o, o.position.clone(), o.quaternion.clone()]);
+        const cima = V3(0, 1, 0).applyQuaternion(raiz.quaternion);
+        const yaw = cima.y < .8 ? Math.atan2(-cima.x, -cima.z) : new THREE.Euler().setFromQuaternion(raiz.quaternion, 'YXZ').y;
+        const qy = Q().setFromAxisAngle(EIXO_Y, yaw), mundo = (x, y, z) => V3(x, y, z).normalize().applyQuaternion(qy);
+        // fase p: cada membro fica metade do ciclo cravado (puxa) e metade no ar (solta, ergue, estica, crava)
+        const [p, dx, dz] = rasteja;
+        const membro = f => {
+            const s = (f % .5) * 2, chao = f < .5;
+            return { pos: chao ? 1 - 2 * curso(s) : -1 + 2 * s * s * s * (s * (6 * s - 15) + 10), ergue: chao ? 0 : Math.pow(Math.sin(Math.PI * s), 1.4), forca: chao ? Math.sin(Math.PI * s) : 0 };
+        };
+        const braco = membro(p), perna = membro((p + .5) % 1);
+        const passada = braco.pos, puxa = braco.forca, ergue = braco.ergue;
+        // o tronco vai atrás dos membros, com um balanço contínuo
+        const balanco = Math.cos(Math.PI * 2 * (p - .08));
+        const folego = Math.sin(agora / 330), treme = Math.sin(agora / 45) * .012;
+        // corpo: os joelhos cedem, o quadril bate no chão e o tronco rola para o lado
+        const pelve = no(rig.pelvis), giro = e;
+        guarda(raiz); guarda(pelve); pelve.quaternion.slerp(Q().setFromEuler(new THREE.Euler(0, .12 * balanco, .06 * balanco)), k);
+        const atraso = Math.sin(Math.PI * 2 * (p - .3)), atraso2 = Math.sin(Math.PI * 2 * (p - .48)); // o que é mole chega depois
+        const deitado = qy.clone().multiply(Q().setFromAxisAngle(EIXO_X, -1.3 - .05 * puxa - .04 * perna.forca)).multiply(Q().setFromAxisAngle(EIXO_Y, .95 - .07 * balanco));
+        raiz.quaternion.slerp(deitado, giro);
+        const h = pelve.position.y, q = w, quique = u > .75 ? .09 * Math.abs(Math.sin(Math.PI * 2 * (u - .75) / .25)) * (1 - u) / .25 : 0;
+        const alvoPelve = V3(0, h + (.2 - h) * q * q + quique + .03 * puxa + .05 * perna.forca, -.12 * mole).applyQuaternion(qy);
+        raiz.position.copy(alvoPelve.sub(pelve.position.clone().applyQuaternion(raiz.quaternion)));
+        const mira = (osso, eixo, dir, base, peso = k) => {
+            const o = no(osso); guarda(o); const antes = o.quaternion.clone();
+            if (base) o.quaternion.identity();
+            const atual = o.getWorldQuaternion(Q()), pai = o.parent.getWorldQuaternion(Q());
+            const nova = Q().setFromUnitVectors(eixo.clone().applyQuaternion(atual), dir).multiply(atual);
+            o.quaternion.copy(antes).slerp(pai.invert().multiply(nova), peso);
+        };
+        const poe = (osso, alvoMundo, peso = k) => { const o = no(osso); guarda(o); o.quaternion.slerp(o.parent.getWorldQuaternion(Q()).invert().multiply(alvoMundo), peso); };
+        const zera = osso => { const o = no(osso); guarda(o); o.quaternion.slerp(Q(), k); };
+        // tronco erguido pelo cotovelo, pende para o lado que está puxando
+        mira(rig.spine, EIXO_Y, mundo(.08 + .09 * dx * balanco, .34 + .03 * folego - .08 * puxa, -.94 + .08 * dz * balanco), true);
+        mira(rig.chest, EIXO_Y, mundo(.1 + .12 * dx * balanco, .55 + .04 * folego - .14 * puxa, -.83 + .1 * dz * balanco), true);
+        mira(rig.neck, EIXO_Y, mundo(.05, .85, -.5), true);
+        mira(rig.head, EIXO_Y, mundo(.12 * dx, .92, -.15 - .55 * puxa + .08 * folego), true);
+        no(rig.spine).rotateY(-.16 * balanco * k); no(rig.chest).rotateY(-.2 * balanco * k);
+        no(rig.head).rotateZ(.14 * atraso * k); no(rig.head).rotateX((.12 * atraso2 + .35 * mole) * k);
+        // mirando ou atirando: tronco, pescoço, cabeça e braço viram até a mira, dentro do limite do corpo
+        let giroBraco = 0, alto = 0;
+        if (raiz === avatar) {
+            const atira = aimT > 0 || shootActive || mouseShoot;
+            miraK += ((atira ? 1 : 0) - miraK) * (atira ? .35 : .12);
+            const d = camYaw + Math.PI - yaw, rel = Math.atan2(Math.sin(d), Math.cos(d));
+            giroBraco = Math.max(-1.9, Math.min(1.9, rel)) * miraK;
+            const rumoMira = miraK < .001 ? V3(0, 0, 1) : aimPoint().sub(no(rig.armR.shoulder).getWorldPosition(V3(0, 0, 0))).normalize(); // o que está sob a mira
+            const dm = Math.atan2(rumoMira.x, rumoMira.z) - yaw;
+            giroBraco = Math.max(-1.9, Math.min(1.9, Math.atan2(Math.sin(dm), Math.cos(dm)))) * miraK;
+            alto = Math.max(-.6, Math.min(1.2, Math.asin(rumoMira.y))) * miraK;
+            const volta = Math.max(-1.35, Math.min(1.35, rel)) * miraK, direita = V3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+            const gira = (osso, eixo, ang) => {
+                const o = no(osso); guarda(o);
+                const nova = Q().setFromAxisAngle(eixo, ang).multiply(o.getWorldQuaternion(Q()));
+                o.quaternion.copy(o.parent.getWorldQuaternion(Q()).invert().multiply(nova));
+            };
+            [[rig.spine, .2], [rig.chest, .25], [rig.neck, .25], [rig.head, .3]].forEach(([osso, parte]) => gira(osso, EIXO_Y, volta * parte * k));
+            gira(rig.head, direita, alto * .7 * k);
+        }
+        const dobra = (cimaOsso, meioOsso, u, f) => { // u = braço, f = antebraço
+            const eixo = f.clone().cross(u); if (eixo.lengthSq() < 1e-4) eixo.set(1, 0, 0).applyQuaternion(qy); eixo.normalize();
+            [[cimaOsso, u], [meioOsso, f]].forEach(([osso, d]) => {
+                const y = d.clone().negate(), x = eixo.clone().addScaledVector(y, -eixo.dot(y)).normalize();
+                poe(osso, Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y))));
+            });
+        };
+        // cinemática inversa: a ponta do braço/perna vai até um ponto no chão e o cotovelo/joelho dobra sozinho
+        const chao = raiz.parent.getWorldPosition(V3(0, 0, 0));
+        const alcanca = (cima, meio, ponta, x, y, z, dobraPara, peso) => {
+            const a = no(cima), m = no(meio), l1 = m.position.length(), l2 = no(ponta).position.length();
+            const ini = a.getWorldPosition(V3(0, 0, 0)), fim = V3(x, y, z).applyQuaternion(qy).add(chao);
+            const dir = fim.clone().sub(ini), d = Math.max(Math.abs(l1 - l2) + .02, Math.min(l1 + l2 - .005, dir.length()));
+            dir.normalize(); fim.copy(ini).addScaledVector(dir, d);
+            const cos = Math.max(-1, Math.min(1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d)));
+            const lado = dobraPara.clone().addScaledVector(dir, -dobraPara.dot(dir)).normalize();
+            const junta = ini.clone().addScaledVector(dir, l1 * cos).addScaledVector(lado, l1 * Math.sqrt(1 - cos * cos));
+            const u = junta.clone().sub(ini).normalize(), f = fim.sub(junta).normalize();
+            if (cima === rig.armL.shoulder || cima === rig.armR.shoulder) return dobra(cima, meio, u, f);
+            mira(cima, BAIXO, u, true, peso); mira(meio, BAIXO, f, true, peso);
+        };
+        const kCorpo = k; k = suave((u - .2) / .75); // braços e pistola entram aos poucos, sem corte
+        { // braço de apoio: cotovelo no chão atrás do ombro, antebraço para a frente, na direção dos pés
+            const braco = no(rig.armL.shoulder), ante = no(rig.armL.elbow);
+            const l1 = ante.position.length(), l2 = no(rig.armL.wrist).position.length();
+            const ombro = braco.getWorldPosition(V3(0, 0, 0)), piso = chao.y + .08 + .05 * ergue;
+            const desce = Math.max(0, Math.min(l1 * .8, ombro.y - piso));
+            const lado = mundo(.6 + .1 * dx * passada, 0, -.45 + .2 * dz * passada);
+            const cotovelo = ombro.clone().addScaledVector(lado, Math.sqrt(Math.max(0, l1 * l1 - desce * desce)));
+            cotovelo.y = ombro.y - desce;
+            const frente = mundo(.12, 0, 1), sobe = Math.max(-l2 * .7, Math.min(l2 * .7, piso - cotovelo.y));
+            const punho = cotovelo.clone().addScaledVector(frente, Math.sqrt(l2 * l2 - sobe * sobe)); punho.y = cotovelo.y + Math.min(0, sobe) + .05 * ergue;
+            dobra(rig.armL.shoulder, rig.armL.elbow, cotovelo.clone().sub(ombro).normalize(), punho.sub(cotovelo).normalize());
+        }
+        zera(rig.armL.wrist);
+        // braço da pistola esticado para a frente
+        poe(rig.armR.shoulder, Q().setFromAxisAngle(EIXO_Y, yaw + giroBraco).multiply(Q().setFromAxisAngle(EIXO_X, -Math.PI / 2 + treme - .7 * mole - alto)));
+        zera(rig.armR.elbow); zera(rig.armR.wrist);
+        const encaixeArma = Q().setFromAxisAngle(EIXO_X, Math.PI / 2); // cano continuando a linha do braço
+        // sem atirar: a mão descansa na barriga, segurando a arma
+        const erguido = raiz === avatar ? miraK : rasteja[3] || 0;
+        if (erguido < .999) {
+            const juntas = [rig.armR.shoulder, rig.armR.elbow, rig.armR.wrist].map(no);
+            const mirada = juntas.map(o => (guarda(o), o.quaternion.clone()));
+            const tronco = no(rig.spine); tronco.updateWorldMatrix(true, false);
+            const qt = tronco.getWorldQuaternion(Q()), frente = V3(0, 0, 1).applyQuaternion(qt);
+            const barriga = tronco.getWorldPosition(V3(0, 0, 0)).addScaledVector(V3(0, 1, 0).applyQuaternion(qt), .08)
+                .addScaledVector(V3(1, 0, 0).applyQuaternion(qt), -.05).addScaledVector(frente, .18 + .008 * folego);
+            const alvo = barriga.sub(chao).applyQuaternion(qy.clone().invert());
+            alcanca(rig.armR.shoulder, rig.armR.elbow, rig.armR.wrist, alvo.x, alvo.y, alvo.z, mundo(-1, .2, -.2));
+            const mao = juntas[2], cano = mundo(.75, 0, .65), z = frente.clone().addScaledVector(cano, -frente.dot(cano)).normalize();
+            const y = cano.clone().negate(), m4 = new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z);
+            mao.parent.updateWorldMatrix(true, false);
+            poe(rig.armR.wrist, Q().setFromRotationMatrix(m4));
+            juntas.forEach((o, i) => o.quaternion.slerp(mirada[i], erguido));
+        }
+        if (raiz === avatar && gunPivot.parent === rig.armR.wrist) {
+            guarda(gunPivot); guarda(pistolR.g);
+            gunPivot.quaternion.slerp(encaixeArma, k); pistolR.g.quaternion.slerp(encaixeArma, k);
+            gunPivot.position.copy(GRIP_R.pistol).negate().applyQuaternion(gunPivot.quaternion);
+        }
+        if (raiz === avatar) {
+            magChao.visible = magVelho.visible = false;
+            if (reloadF >= 0) {
+                const r = reloadP(), passa = (x, y) => smooth(x, y, r);
+                const ponto = (x, y, z) => V3(x, y, z).applyQuaternion(qy).add(chao);
+                const mistura = (juntas, peso, mexe) => {
+                    const antes = juntas.map(o => (guarda(o), o.quaternion.clone())); mexe();
+                    juntas.forEach((o, i) => o.quaternion.slerp(antes[i], 1 - peso));
+                };
+                // mão livre: pega o carregador na cintura e põe em pé no chão
+                const leva = passa(.28, .45);
+                mistura([rig.armL.shoulder, rig.armL.elbow, rig.armL.wrist], passa(.1, .24) * (1 - passa(.48, .6)), () => {
+                    alcanca(rig.armL.shoulder, rig.armL.elbow, rig.armL.wrist, .62 - .34 * leva, .2 + .1 * Math.sin(Math.PI * leva) - .1 * leva, .05 + .22 * leva, mundo(1, -.35, -.3));
+                });
+                // mão da arma: desce em cima do carregador, levanta e bate no chão
+                const queda = Math.max(0, Math.min(1, (r - .755) / .022)), quique = .07 * Math.sin(Math.PI * Math.max(0, Math.min(1, (r - .777) / .045)));
+                const alt = .36 - .2 * passa(.48, .6) + .38 * passa(.62, .74) - .43 * queda * queda + quique + .06 * passa(.84, .88), atras = passa(.62, .73);
+                if (r < .5) bateu = false;
+                else if (r >= .777 && !bateu) { bateu = true; click(160, 1.2); click(900, .6); click(2400, .3, .03); abalo = Math.max(abalo, .7); }
+                mistura([rig.armR.shoulder, rig.armR.elbow, rig.armR.wrist], passa(0, .14) * (1 - passa(.87, 1)), () => {
+                    const lado = .14 * (1 - passa(.44, .52)); // chega perto e espera a outra mão soltar
+                    alcanca(rig.armR.shoulder, rig.armR.elbow, rig.armR.wrist, .2 - lado - .72 * atras, alt, .22 - .18 * atras, mundo(-.2 - .5 * atras, 1, -.3));
+                    const punho = rig.armR.wrist; punho.parent.updateWorldMatrix(true, false);
+                    punho.quaternion.copy(punho.parent.getWorldQuaternion(Q()).invert().multiply(qy.clone().multiply(encaixeArma.clone().invert())));
+                });
+                handMags.pistol.visible = r > .26 && r < .45;
+                rig.armR.wrist.updateWorldMatrix(true, false);
+                const punhoEm = rig.armR.wrist.getWorldPosition(V3(0, 0, 0));
+                if (r >= .45 && r < .6) { magChao.position.copy(ponto(.2, .07, .22)); magChao.visible = true; } // esperando a arma
+                else if (r >= .6 && r < .82) { magChao.position.copy(punhoEm).y -= .09; magChao.visible = true; }  // entrou pela metade
+                magChao.quaternion.copy(qy);
+                if (r > .12) { // o carregador vazio cai da arma e fica no chão
+                    const cai = passa(.12, .24);
+                    magVelho.position.copy(punhoEm).lerp(ponto(.5, .03, .5), cai);
+                    if (cai >= 1) magVelho.position.copy(ponto(.5, .03, .5));
+                    magVelho.quaternion.copy(qy).multiply(Q().setFromAxisAngle(EIXO_X, 1.5 * cai));
+                    magVelho.visible = r < .97;
+                }
+            }
+        }
+        k = kCorpo;
+        // a perna boa crava o calcanhar e empurra; a ferida vai arrastada, atrasada
+        alcanca(rig.legL.hip, rig.legL.knee, rig.legL.ankle, -.16, .08 + .34 * perna.ergue + .5 * mole, .55 + .13 * dz * perna.pos, mundo(0, 1, .15)); // empurra reto, no rumo do corpo
+        alcanca(rig.legR.hip, rig.legR.knee, rig.legR.ankle, .24 + .1 * atraso, .05 + .4 * mole, .66 + .06 * atraso2, mundo(1, .1 + mole, .2));
+        zera(rig.legR.ankle); zera(rig.legL.ankle);
+        no(rig.legR.ankle).rotateX((.35 + .25 * atraso2) * k); no(rig.legR.ankle).rotateZ(.3 * atraso * k);
+        no(rig.legL.ankle).rotateX((.45 * perna.ergue - .25 * perna.forca) * k);
+        // desequilíbrio: passos atrapalhados para trás, tronco bambo e braços abanando
+        const bambo = suave(u / .12) * (1 - k);
+        if (bambo > .001) {
+            const tau = Math.min(1, u * 1500 / 1125), d = 2 * (1 - (1 - tau) * (1 - tau)), PASSO = .5; // d = quanto já recuou
+            const f = d / (2 * PASSO) * Math.PI * 2;
+            [[rig.armL, 1, 0], [rig.armR, -1, Math.PI]].forEach(([braco, l, fase]) => {
+                const ombro = no(braco.shoulder); guarda(ombro);
+                ombro.rotateZ(l * (.8 + .5 * Math.sin(f * 1.4 + fase)) * bambo); ombro.rotateX(.6 * Math.sin(f + fase) * bambo);
+            });
+            const tomba = suave(u / .45);
+            raiz.position.add(V3(0, -.11 - .03 * Math.abs(Math.cos(f)), 0).multiplyScalar(bambo).applyQuaternion(qy));
+            raiz.rotateX(-.3 * tomba * bambo); raiz.rotateZ(.12 * Math.sin(f) * bambo);
+            // pés grudados no chão: o apoiado fica parado no mundo enquanto o corpo recua
+            [[rig.legL, -.13, 0], [rig.legR, .13, .5]].forEach(([perna, lado, fase]) => {
+                const c = (d / (2 * PASSO) + fase) % 1, noAr = c >= .5, v = (c - .5) * 2;
+                const z = noAr ? PASSO / 2 - PASSO * suave(v) : -PASSO / 2 + 2 * PASSO * c;
+                const y = .09 + (noAr ? .14 * Math.sin(Math.PI * v) : 0);
+                alcanca(perna.hip, perna.knee, perna.ankle, lado, y, z - .22 * tomba, mundo(0, .2, 1), bambo);
+                poe(perna.ankle, qy, bambo);
+            });
+        }
+    }
+    // levantando: volta aos poucos da pose deitada para a de pé, passando por um joelho
+    function ergue2(no, voltar, ini, L) {
+        const k = suave(L), meio = Math.sin(Math.PI * k), vistos = new Set();
+        voltar.slice(ini).forEach(([o, p, q]) => { if (vistos.has(o)) return; vistos.add(o); o.position.lerp(p, k); o.quaternion.slerp(q, k); });
+        no(rig.pelvis).position.y -= .35 * meio; no(rig.spine).rotateX(.4 * meio);
+        no(rig.legL.hip).rotateX(-1.3 * meio); no(rig.legL.knee).rotateX(1.5 * meio);
+        no(rig.legR.hip).rotateX(-.2 * meio); no(rig.legR.knee).rotateX(1.7 * meio);
+    }
+    let postos = [];
+    const rumo = [0, 1];
+    let miraK = 0, bateu = false, baque = false, recuo = 0, ajoelhado = false;
+    const magPos = new THREE.Vector3(), magChao = handMags.pistol.clone(); magChao.visible = false; scene.add(magChao);
+    const magVelho = handMags.pistol.clone(); magVelho.visible = false; scene.add(magVelho);
+    const desfaz = lista => lista.splice(0).reverse().forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); });
+    window.solta = () => desfaz(postos);
+    window.noChao = () => performance.now() - queda > 1125;
+    // solavanco da câmera no instante em que as costas batem no chão
+    window.baqueCam = () => {
+        const ms = performance.now() - queda - 1125;
+        return !mp.caido || ms < 0 || ms > 450 ? 0 : Math.pow(1 - ms / 450, 2) * Math.cos(ms / 32);
+    };
+    // força do balanço da câmera: cresce no tropeço e morre logo depois do baque
+    window.bambeia = () => {
+        const ms = performance.now() - queda;
+        return !mp.caido || ms > 1550 ? 0 : ms < 1125 ? suave(ms / 200) * (.7 + .3 * ms / 1125) : 1 - (ms - 1125) / 425;
+    };
+    window.faseCaido = () => [r3(t), r3(rumo[0]), r3(rumo[1]), r3(miraK), r3(subindo())];
+    window.poseCaido = () => {
+        const ini = postos.length;
+        deita(avatar, o => o, Math.min(1, (performance.now() - queda) / 1500), [t, rumo[0], rumo[1]], postos);
+        if (!baque && performance.now() - queda > 1125) { baque = true; abalo = Math.max(abalo, 1.2); click(70, 1.6); click(220, 1); } // baque no chão
+        if (subindo() > 0) ergue2(o => o, postos, ini, subindo());
+        avatar.updateMatrixWorld(true);
+    };
+    // ====== LEVANTAR O AMIGO (online, modo zumbi): segurar o botão (ou Y) por 3 s ======
+    let segura = false, carga = 0, alvoAj = null, subiu = 0, avisoAj = 0, antes = performance.now();
+    const subindo = () => subiu ? Math.min(1, (performance.now() - subiu) / 1200) : 0;
+    const bt = document.createElement('button'), aviso = document.createElement('div');
+    bt.type = 'button';
+    bt.style.cssText = 'position:fixed;left:50%;bottom:24%;transform:translateX(-50%);z-index:34;display:none;padding:14px 22px;border-radius:14px;border:2px solid #fff;color:#fff;font:bold 15px Arial;touch-action:none;user-select:none;-webkit-user-select:none';
+    aviso.style.cssText = 'position:fixed;left:50%;top:22%;transform:translateX(-50%);z-index:34;display:none;color:#fff;font:bold 18px Arial;text-shadow:0 2px 4px #000;pointer-events:none';
+    aviso.textContent = 'Seu amigo está te levantando…';
+    document.body.append(bt, aviso);
+    ['pointerdown', 'pointerup', 'pointercancel', 'touchstart', 'touchend', 'mousedown', 'click'].forEach(n => bt.addEventListener(n, e => {
+        e.stopPropagation(); if (e.cancelable) e.preventDefault();
+        if (n === 'pointerdown') { segura = true; bt.setPointerCapture?.(e.pointerId); } else if (n === 'pointerup' || n === 'pointercancel') segura = false;
+    }));
+    addEventListener('keydown', e => { if (e.code === 'KeyY') segura = true; });
+    addEventListener('keyup', e => { if (e.code === 'KeyY') segura = false; });
+    function amigoCaido() {
+        if (!mp.on || !mp.coop || mp.caido || dead) return null;
+        const lista = mp.sala ? [...mp.sala.outros].map(([id, j]) => [id, j.corpo, j.alvo]) : [['amigo', remoto, mp.alvo]];
+        return lista.find(([, c, a]) => a?.c && c.raiz.visible && c.raiz.position.distanceTo(player.position) < 1.8) || null;
+    }
+    function cuidaAjuda() {
+        const agora = performance.now(), dt = Math.min(100, agora - antes); antes = agora;
+        alvoAj = amigoCaido();
+        carga = segura && alvoAj ? carga + dt / 3000 : 0;
+        if (carga > 0 && agora - avisoAj > 300) { avisoAj = agora; envia({ t: 'ajuda', quem: alvoAj[0] }); }
+        if (carga >= 1) { envia({ t: 'levanta', quem: alvoAj[0] }); carga = 0; segura = false; }
+        bt.style.display = alvoAj ? 'block' : 'none';
+        const pct = Math.round(carga * 100);
+        bt.textContent = pct ? 'LEVANTANDO ' + pct + '%' : '✚ SEGURE PARA LEVANTAR';
+        bt.style.background = `linear-gradient(90deg,#16a34a ${pct}%,rgba(15,23,42,.8) ${pct}%)`;
+        aviso.style.display = mp.caido && agora - ajudado < 600 ? 'block' : 'none';
+        if (subiu && subindo() >= 1) {
+            subiu = 0; mp.caido = false; hp = 80; mostraVida(); mp.protegido = agora + 2000;
+            (mp.sala ? mp.sala.caidos : mp.caidos)?.delete(mp.sala ? mp.sala.eu : 'eu');
+            envia({ t: 'ergui' });
+        }
+    }
+    let ajudado = -1e9;
+    window.ajudaRede = m => {
+        if (m.t === 'ergui') return void (mp.sala ? mp.sala.caidos : mp.caidos)?.delete(mp.sala ? m.id : 'amigo');
+        if (!mp.caido || (mp.sala && m.para !== mp.sala.eu)) return;
+        if (m.t === 'ajuda') ajudado = performance.now();
+        else if (!subiu) subiu = performance.now();
+    };
+    // de joelho ao lado do amigo, com as mãos trabalhando no peito dele
+    window.poseAjuda = () => {
+        if (!(carga > 0)) return;
+        const k = Math.min(1, carga * 8), bomba = Math.sin(performance.now() / 130);
+        const gira = (o, x) => { postos.push([o, o.position.clone(), o.quaternion.clone()]); o.quaternion.slerp(Q().setFromEuler(new THREE.Euler(x, 0, 0)), k); };
+        postos.push([rig.pelvis, rig.pelvis.position.clone(), rig.pelvis.quaternion.clone()], [gunPivot, gunPivot.position.clone(), gunPivot.quaternion.clone()]);
+        rig.pelvis.position.y += (.55 - rig.pelvis.position.y) * k;
+        gira(rig.legL.hip, -1.5); gira(rig.legL.knee, 1.55); gira(rig.legL.ankle, -.05);
+        gira(rig.legR.hip, -.15); gira(rig.legR.knee, 1.75); gira(rig.legR.ankle, .4);
+        gira(rig.spine, .45 + .05 * bomba); gira(rig.chest, .25); gira(rig.head, .2);
+        [rig.armL, rig.armR].forEach(a => { gira(a.shoulder, -1.15 + .12 * bomba); gira(a.elbow, -.35 - .2 * bomba); gira(a.wrist, 0); });
+        avatar.updateMatrixWorld(true);
+    };
+    const desenhaAntes = renderer.render.bind(renderer), desde = new WeakMap();
+    let zoom = 0;
+    renderer.render = (cena, cam) => {
+        const voltar = [], agora = performance.now();
+        if (cena === scene && (mp.on ? mp.coop : mp.caido)) {
+                        const outros = !mp.on ? [] : mp.sala ? [...mp.sala.outros.values()].map(j => [j.corpo, j.alvo]) : [[remoto, mp.alvo]];
+            outros.forEach(([corpo, alvo]) => {
+                if (!alvo?.c) return desde.delete(corpo);
+                if (!desde.has(corpo)) desde.set(corpo, agora);
+                deita(corpo.n(avatar), corpo.n, Math.min(1, (agora - desde.get(corpo)) / 1500), Array.isArray(alvo.c) ? alvo.c : [0, 0, -1], voltar);
+                if (alvo.c[4] > 0) ergue2(corpo.n, voltar, 0, alvo.c[4]);
+            });
+        }
+        const lente = cam.fov;
+        if (cena === scene) {
+            zoom += ((mp.caido && (aimT > 0 || shootActive || mouseShoot) ? 1 : 0) - zoom) * .14;
+            if (zoom > .01) { cam.fov = lente * (1 - .34 * zoom); cam.updateProjectionMatrix(); }
+        }
+        desenhaAntes(cena, cam);
+        if (cam.fov !== lente) { cam.fov = lente; cam.updateProjectionMatrix(); }
+        voltar.reverse().forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); });
+    };
 })();
 </script>
 </body>
