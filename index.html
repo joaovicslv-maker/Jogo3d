@@ -6464,20 +6464,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         let txtPlaca = '';
         const escrevePlaca = t => { if (t !== txtPlaca) placaHorda.textContent = txtPlaca = t; };
-        const btnBoss = document.createElement('button');
-        btnBoss.id = 'btn-boss'; btnBoss.type = 'button'; btnBoss.textContent = '☠ TESTAR BOSS (B)';
-        btnBoss.style.cssText = 'display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(132px + env(safe-area-inset-top, 0px));z-index:45;background:#7f1d1d;color:#fff;border:2px solid #fca5a5;border-radius:10px;padding:8px 14px;font:bold 14px Arial';
-        document.body.appendChild(btnBoss);
-        const chamaBoss = () => {
-            if (!zumbisLigados || mp.on || dead) return;
-            npcs.forEach(removeBody); npcs.length = 0; zeraHorda();
-            horda = TOTAL - 1; descanso = 1; window.testeBoss = true;
-        };
-        ['touchstart', 'touchend', 'mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach(n => btnBoss.addEventListener(n, e => e.stopPropagation()));
-        btnBoss.addEventListener('click', e => { e.stopPropagation(); btnBoss.blur(); chamaBoss(); });
-        addEventListener('keydown', e => { if (e.code === 'KeyB' && isPlaying && e.target.tagName !== 'INPUT') chamaBoss(); });
         function hordas() {
-            btnBoss.style.display = zumbisLigados && isPlaying && !dead && !mp.on && !(lobby && lobby.aberto) && !window.testeBoss ? 'block' : 'none';
             if (mp.coop && !mp.host) {
                 placaHorda.style.display = info[0] ? 'block' : 'none';
                 escrevePlaca('Horda ' + info[0] + '/' + TOTAL + ' · faltam ' + info[1]);
