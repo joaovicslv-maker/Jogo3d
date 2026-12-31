@@ -122,6 +122,10 @@
     #overlay.morte { background:#020617; }
 </style>
 <style>body:has(#elim) #prog-aviso { top: 55% !important; } /* o aviso da rodada não fica por baixo do desenho */</style>
+<style>#lb-skins button.mitico { background: linear-gradient(160deg, #a855f7, #4c1d95) !important; border-color: #d8b4fe !important; }
+#lb-skins button.mitico.on { border-color: #fff !important; }</style>
+<style>#lb-skins button.raro { background: linear-gradient(160deg, #3b82f6, #1e3a8a) !important; border-color: #93c5fd !important; }
+#lb-skins button.raro.on { border-color: #fff !important; }</style>
 </head>
 <body>
     <style>
@@ -467,6 +471,12 @@ const Prog = (() => {
                 d.tem.push('c:dolar'); d.m += 10000; if (ini.m !== undefined) ini.m += 10000;
                 salva(); ui(); return fala('+10.000 moedas!');
             }
+            if (resgate.value.trim().toLowerCase() === 'richmoney') {
+                resgate.blur();
+                if (d.tem.includes('c:rich')) return fala('Você já usou esse código.');
+                d.tem.push('c:rich'); d.m += 1000000; if (ini.m !== undefined) ini.m += 1000000;
+                salva(); ui(); return fala('+1.000.000 moedas!');
+            }
             if (resgate.value.trim().toLowerCase() === 'lendas2027') {
                 resgate.blur();
                 if (!d.tem.includes('c:lend')) d.tem.push('c:lend');
@@ -549,7 +559,7 @@ const Prog = (() => {
     const PRECOS = { 'w:pistola': 300, 'w:sub': 900, 'w:doze': 1500, 'w:kar': 2200, 'w:fal': 1900, 'w:facao': 500, 'w:machado': 800,
         's:natal': 800, 's:social': 1000, 's:urbano': 1200, 's:quebra': 1500, 's:mulher': 1500, 's:peste': 2500, 's:esqueleto': 3000, 's:coelho': 2000, 's:mergulhador': 2000, 's:entregador': 2000, 's:exercito': 4000, 's:jacare': 1, 's:tubarao': 4000,
         'g:natal': 600, 'p:foguete': 700, 'd:bengala': 700, 'f:canhao': 900, 'k:caveira': 3000,
-        's:pb_hoodie': 600, 's:pb_street': 700, 's:pb_flanela': 700, 's:pb_camo': 900, 's:pb_deserto': 900, 's:pb_operador': 1000, 's:pb_casual': 1000, 's:pb_cyber': 1500, 's:pb_esportivo': 1200, 's:pb_tropa': 1800, 's:pb_elite': 2500, 'h:branco': 500, 'h:preto': 500, 'h:vermelho': 800, 'h:deserto': 800, 'h:cyber': 1500, 'h:ouro': 3000, 'h:bussola': 1500, 'h:tubarao': 2500, 'h:coroa': 1800, 'h:respingo': 1200, 'h:sol': 1800, 'h:cinza': 900, 'h:verde': 900, 'h:caveira': 1500, 'h:azul': 800, 'h:listra': 600, 'b:sombria': 300, 'b:branca': 300, 'b:vermelha': 500, 'b:azul': 500, 'b:roxo': 500, 'b:toxica': 800, 'b:real': 1200, 'b:amor': 800, 'b:ciano': 500, 'b:exercito': 700, 'b:graffiti': 800, 'b:demoniaca': 1500 };
+        's:pb_r0': 3000, 's:pb_r1': 3000, 's:pb_r2': 3000, 's:pb_r3': 3000, 's:pb_r4': 3000, 's:pb_r5': 3000, 's:pb_r6': 3000, 's:pb_r7': 3000, 's:pb_r8': 3000, 's:pb_r9': 3000, 's:pb_r10': 3000, 's:pb_r11': 3000, 's:pb_r12': 3000, 's:pb_r13': 3000, 's:pb_r14': 3000, 's:pb_r15': 3000, 's:pb_r16': 3000, 's:pb_r17': 3000, 's:pb_r18': 3000, 's:pb_r19': 3000, 's:pb_hoodie': 600, 's:pb_street': 700, 's:pb_flanela': 700, 's:pb_camo': 900, 's:pb_deserto': 900, 's:pb_operador': 1000, 's:pb_casual': 1000, 's:pb_cyber': 1500, 's:pb_esportivo': 1200, 's:pb_tropa': 1800, 's:pb_elite': 2500, 'h:m_tv': 10000, 'h:m_frango': 10000, 'h:m_banana': 10000, 'h:m_burger': 10000, 'h:m_bobo': 10000, 'h:m_shark': 10000, 'h:m_sapo': 10000, 'h:m_mago': 10000, 'h:m_gato': 10000, 'h:m_caixa': 10000, 'h:m_cone': 10000, 'h:m_fantasma': 10000, 'h:m_robo': 10000, 'h:m_rei': 10000, 'h:m_dino': 10000, 'h:m_melancia': 10000, 'h:m_bloco': 10000, 'h:m_papel': 10000, 'h:m_xerife': 10000, 'h:m_vaca': 10000, 'h:branco': 500, 'h:preto': 500, 'h:vermelho': 800, 'h:deserto': 800, 'h:cyber': 1500, 'h:ouro': 3000, 'h:bussola': 1500, 'h:tubarao': 2500, 'h:coroa': 1800, 'h:respingo': 1200, 'h:sol': 1800, 'h:cinza': 900, 'h:verde': 900, 'h:caveira': 1500, 'h:azul': 800, 'h:listra': 600, 'b:sombria': 300, 'b:branca': 300, 'b:vermelha': 500, 'b:azul': 500, 'b:roxo': 500, 'b:toxica': 800, 'b:real': 1200, 'b:amor': 800, 'b:ciano': 500, 'b:exercito': 700, 'b:graffiti': 800, 'b:demoniaca': 1500 };
     const chave = o => Object.entries(o.dataset)[0]?.join(':');
     const LEND = ['s:coelho', 's:mergulhador', 's:esqueleto', 's:jacare'];
     const rotulo = c => c === '🔒' ? '🔒 Código' : `🪙 ${c}`;
@@ -11433,7 +11443,8 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 document.querySelectorAll('#shop .card').forEach(o => {
                     o.click(); desenhar = false; for (let i = 0; i < 8; i++) animate(); esconder();
                     rig.head.getWorldPosition(h); cam.clearViewOffset(); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix();
-                    cam.position.set(h.x + Math.sin(frente + 0.3) * 1.15, h.y + 0.08, h.z + Math.cos(frente + 0.3) * 1.15); cam.lookAt(h.x, h.y + 0.03, h.z);
+                    const rara = o.dataset.s.startsWith('pb_r'), dist = rara ? 3.4 : 1.15, baixa = rara ? 0.6 : 0;
+                    cam.position.set(h.x + Math.sin(frente + 0.3) * dist, h.y + 0.08 - baixa, h.z + Math.cos(frente + 0.3) * dist); cam.lookAt(h.x, h.y + 0.03 - baixa, h.z);
                     const lend = ['coelho', 'esqueleto', 'mergulhador', 'jacare'].includes(o.dataset.s); // lendária: fundo dourado, sem o cenário do palco
                     const paredes = []; if (lend) palco.traverse(x => { if ((x.isMesh || x.isSprite || x.isPoints) && x.visible) { x.visible = false; paredes.push(x); } });
                     cenaLobby.background.set(lend ? 0xd98a0b : 0x1d3f78); desenhaSemMapa(cam); paredes.forEach(x => x.visible = true);
@@ -11453,6 +11464,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 }
                 if (tela === 'personagem' && t !== 'personagem' && equipada && skinAtual() !== equipada) equipada.click(); // só vale a equipada
                 tela = t; previaTinta = null;
+                if (t !== 'personagem') { verCap = false; if (window.capPrevia) { window.capPrevia = null; vesteDeNovo(); } }
                 // fora da tela de personagem só aparece skin comprada
                 if (t !== 'personagem' && skinAtual() && Prog.preco(skinAtual())) document.querySelector(`#shop .card[data-s="${modo === 3 ? 'pb_allblack' : 'padrao'}"]`)?.click();
                 if (comPersonagem()) { mostrarTudo(); desenhar = false; for (let i = 0; i < 40; i++) animate(); } // monta a pose e o pano
@@ -11466,7 +11478,28 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             let slotSel = 0, secao = 'armas'; // 'armas' e 'skins' = loja; 'inv' = inventário
             const cartas = () => [...document.querySelectorAll('#shop .card')].filter(o => o.dataset.s.startsWith('pb_') === (modo === 3));
             const daAba = o => !!Prog.preco(o) === (secao === 'skins'); // loja: só o que falta; inventário: só o comprado
-            function vai(s, t) { if (equipada && skinAtual() !== equipada) equipada.click(); secao = s; abre(t); }
+            let verCap = false; // lista de capacetes na esquerda, no lugar das skins
+            const capUsado = () => { try { return localStorage.getItem('jogo3d-capacete') || 'nenhum'; } catch (e) { return 'nenhum'; } };
+            const vesteDeNovo = () => { document.querySelector('#shop .card.on')?.click(); esconder(); };
+            function listaCapacetes() {
+                const todos = [...document.querySelectorAll('#shop .hcard')], usado = capUsado(), vendo = window.capPrevia || usado;
+                const atual = todos.find(o => o.dataset.h === vendo) || todos[0], preco = Prog.preco(atual);
+                const usar = () => {
+                    if (Prog.preco(atual) && !Prog.compra(atual)) return;
+                    try { localStorage.setItem('jogo3d-capacete', atual.dataset.h); } catch (e) {}
+                    window.capPrevia = null; vesteDeNovo(); menu(); click(900, 0.7);
+                };
+                const feito = !preco && vendo === usado;
+                return [[botao(preco ? `COMPRAR 🪙 ${preco}` : feito ? '✔ EQUIPADO' : 'EQUIPAR', feito, usar, 'equipar')],
+                    todos.map(o => {
+                        const id = o.dataset.h, c = Prog.preco(o);
+                        const b = botao('', id === vendo, () => { window.capPrevia = id; vesteDeNovo(); menu(); }, 'retrato' + (o.dataset.m ? ' mitico' : ''));
+                        const img = new Image(); if (id !== 'nenhum') img.src = window.iconeCapacete(id);
+                        const n = document.createElement('small'); n.textContent = o.firstChild.textContent + (c ? ` 🪙 ${c}` : '') + (o.dataset.m ? ' ★ MÍTICA' : '');
+                        b.append(img, n); return b;
+                    })];
+            }
+            function vai(s, t) { verCap = false; if (equipada && skinAtual() !== equipada) equipada.click(); secao = s; abre(t); }
             function menu() {
                 $('#lb-titulo').textContent = { inicio: '', armas: '', mochila: 'Minhas armas', personagem: '', modos: 'Modo de jogo', duelo: 'Modo online', config: 'Opções' }[tela];
                 $('#lb-baixo').style.marginBottom = tela === 'armas' || tela === 'personagem' ? '0' : 'auto'; // seletor colado embaixo
@@ -11478,7 +11511,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     if (secao !== 'armas') topo.push(botao('Personagem', tela === 'personagem', () => vai(secao, 'personagem'), 'sub '), botao('De arma', tela === 'armas', () => vai(secao, 'armas'), 'sub '));
                 }
                 if (secao === 'inv' && !invPaint() && (tela === 'armas' || tela === 'personagem')) topo.push(botao('🎒 Mochila', false, () => window.abreMochila(), 'sub '));
-                if (modo === 3 && (tela === 'armas' || tela === 'personagem')) topo.push(botao('Capacetes', false, () => window.abreCapacetes()));
+                if (modo === 3 && (tela === 'armas' || tela === 'personagem')) topo.push(botao('Capacetes', verCap, () => { verCap = !verCap; if (!verCap) window.capPrevia = null; vesteDeNovo(); if (tela === 'personagem') menu(); else abre('personagem'); }, 'sub '));
                 $('#lb-secao').replaceChildren(...topo);
                 el.classList.toggle('inicio', tela === 'inicio'); el.classList.toggle('modos', tela === 'modos');
                 el.classList.toggle('vitrine', tela === 'armas' || tela === 'mochila'); // loja de armas organizada em grade
@@ -11518,13 +11551,15 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                         const vago = l.indexOf(null); if (vago >= 0) slotSel = vago;
                         click(900, 0.7); menu();
                     }));
+                } else if (tela === 'personagem' && verCap) {
+                    [abas, itens] = listaCapacetes();
                 } else if (tela === 'personagem') { // grade de retratos + equipar
                     const preco = Prog.preco(skinAtual()), feito = secao === 'skins' ? !preco : skinAtual() === equipada;
                     abas = [botao(secao === 'skins' ? (preco ? (preco === '🔒' ? '🔒 SÓ COM CÓDIGO' : `COMPRAR 🪙 ${preco}`) : '✔ TUDO COMPRADO') : feito ? '✔ EQUIPADO' : 'EQUIPAR', feito, equipar, 'equipar')];
                     itens = cartas().filter(daAba).map(o => {
                         const b = botao('', o === skinAtual(), () => { if (o === skinAtual()) return; o.click(); revela(); entrar(0.25, 2.7); menu(); esconder(); }, 'retrato');
                         const img = new Image(); img.src = fotos.get(o) || ''; const n = document.createElement('small'); n.textContent = o.firstChild.textContent + (Prog.preco(o) ? (Prog.preco(o) === '🔒' ? ' 🔒' : ` 🪙 ${Prog.preco(o)}`) : '');
-                        b.append(img, n); if (['coelho', 'esqueleto', 'mergulhador', 'jacare'].includes(o.dataset.s)) b.classList.add('lendario'); return b; });
+                        b.append(img, n); if (['coelho', 'esqueleto', 'mergulhador', 'jacare'].includes(o.dataset.s)) b.classList.add('lendario'); if (o.dataset.s.startsWith('pb_r')) { b.classList.add('raro'); n.textContent += ' ◆ RARA'; } return b; });
                 }
                 else if (tela === 'config') itens = [botao('⛶ Tela cheia', !!document.fullscreenElement, () => {
                     if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
@@ -11760,8 +11795,8 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
     <button class="card" type="button" data-s="exercito">Exército Brasileiro 🇧🇷<br><small>Grátis</small></button>
 <button class="card" type="button" data-s="jacare">Jacaré Lendário 🐊<br><small>Código</small></button>
 <button class="card" type="button" data-s="tubarao">Tubarão 🦈<br><small>Grátis</small></button>
-<button class="card" type="button" data-s="astronauta">Astronauta 👩‍🚀<br><small>Grátis</small></button><button class="card" type="button" data-s="pb_allblack">All Black<br><small>Grátis</small></button><button class="card" type="button" data-s="pb_hoodie">Hoodie Tático<br><small>🪙 600</small></button><button class="card" type="button" data-s="pb_street">Street Tático<br><small>🪙 700</small></button><button class="card" type="button" data-s="pb_flanela">Flanela<br><small>🪙 700</small></button><button class="card" type="button" data-s="pb_camo">Camuflado Urbano<br><small>🪙 900</small></button><button class="card" type="button" data-s="pb_deserto">Deserto<br><small>🪙 900</small></button><button class="card" type="button" data-s="pb_operador">Operador Urbano<br><small>🪙 1000</small></button><button class="card" type="button" data-s="pb_casual">Casual Tático<br><small>🪙 1000</small></button><button class="card" type="button" data-s="pb_cyber">Cyberpunk<br><small>🪙 1500</small></button><button class="card" type="button" data-s="pb_esportivo">Esportivo<br><small>🪙 1200</small></button><button class="card" type="button" data-s="pb_tropa">Tropa Negra<br><small>🪙 1800</small></button><button class="card" type="button" data-s="pb_elite">Elite<br><small>🪙 2500</small></button></div>
-    <div style="display:none"><button class="hcard" type="button" data-h="nenhum">Sem capacete<br><small>Grátis</small></button><button class="hcard" type="button" data-h="preto">Preto Fosco<br><small>🪙 500</small></button><button class="hcard" type="button" data-h="listra">Listra Branca<br><small>🪙 600</small></button><button class="hcard" type="button" data-h="vermelho">Listra Vermelha<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="azul">Listra Azul<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="caveira">Caveira<br><small>🪙 1500</small></button><button class="hcard" type="button" data-h="deserto">Areia<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="verde">Camuflado Verde<br><small>🪙 900</small></button><button class="hcard" type="button" data-h="cinza">Camuflado Urbano<br><small>🪙 900</small></button><button class="hcard" type="button" data-h="branco">Branco Tático<br><small>🪙 500</small></button><button class="hcard" type="button" data-h="cyber">Neon Roxo<br><small>🪙 1500</small></button><button class="hcard" type="button" data-h="sol">Sol Nascente<br><small>🪙 1800</small></button><button class="hcard" type="button" data-h="respingo">Respingo de Sangue<br><small>🪙 1200</small></button><button class="hcard" type="button" data-h="coroa">Coroa<br><small>🪙 1800</small></button><button class="hcard" type="button" data-h="tubarao">Tubarão<br><small>🪙 2500</small></button><button class="hcard" type="button" data-h="bussola">Bússola<br><small>🪙 1500</small></button></div>
+<button class="card" type="button" data-s="astronauta">Astronauta 👩‍🚀<br><small>Grátis</small></button><button class="card" type="button" data-s="pb_r0">Tribal Branco<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r1">Tático Oliva<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r2">Estrela Café<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r3">Puffer Preto<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r4">Sorriso<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r5">Racer Vermelho<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r6">Camadas<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r7">Grafite<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r8">Puffer Azul<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r9">Listrado Fino<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r10">Colete Areia<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r11">Listras Largas<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r12">Neon Roxo<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r13">College<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r14">Vinho<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r15">Rachaduras<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r16">Puffer Gelo<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r17">Corrente<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r18">Urso<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_r19">Alça<br><small>🪙 3000</small></button><button class="card" type="button" data-s="pb_allblack">All Black<br><small>Grátis</small></button><button class="card" type="button" data-s="pb_hoodie">Hoodie Tático<br><small>🪙 600</small></button><button class="card" type="button" data-s="pb_street">Street Tático<br><small>🪙 700</small></button><button class="card" type="button" data-s="pb_flanela">Flanela<br><small>🪙 700</small></button><button class="card" type="button" data-s="pb_camo">Camuflado Urbano<br><small>🪙 900</small></button><button class="card" type="button" data-s="pb_deserto">Deserto<br><small>🪙 900</small></button><button class="card" type="button" data-s="pb_operador">Operador Urbano<br><small>🪙 1000</small></button><button class="card" type="button" data-s="pb_casual">Casual Tático<br><small>🪙 1000</small></button><button class="card" type="button" data-s="pb_cyber">Cyberpunk<br><small>🪙 1500</small></button><button class="card" type="button" data-s="pb_esportivo">Esportivo<br><small>🪙 1200</small></button><button class="card" type="button" data-s="pb_tropa">Tropa Negra<br><small>🪙 1800</small></button><button class="card" type="button" data-s="pb_elite">Elite<br><small>🪙 2500</small></button></div>
+    <div style="display:none"><button class="hcard" type="button" data-h="nenhum">Sem capacete<br><small>Grátis</small></button><button class="hcard" type="button" data-h="m_tv" data-m="1">TV Retrô<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_frango" data-m="1">Galinha Doida<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_banana" data-m="1">Banana Estilosa<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_burger" data-m="1">X-Burger<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_bobo" data-m="1">Bobo da Corte<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_shark" data-m="1">Tubarão Estiloso<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_sapo" data-m="1">Sapo Rei<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_mago" data-m="1">Mago da Lua<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_gato" data-m="1">Gato Preto<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_caixa" data-m="1">Caixa Linda<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_cone" data-m="1">Cone Desvio<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_fantasma" data-m="1">Chama Fantasma<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_robo" data-m="1">Robô Roxo<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_rei" data-m="1">Rei Supremo<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_dino" data-m="1">Dino<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_melancia" data-m="1">Melancia<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_bloco" data-m="1">Bloco de Grama<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_papel" data-m="1">Papel Higiênico<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_xerife" data-m="1">Xerife<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="m_vaca" data-m="1">Vaquinha<br><small>🪙 10000</small></button><button class="hcard" type="button" data-h="preto">Preto Fosco<br><small>🪙 500</small></button><button class="hcard" type="button" data-h="listra">Listra Branca<br><small>🪙 600</small></button><button class="hcard" type="button" data-h="vermelho">Listra Vermelha<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="azul">Listra Azul<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="caveira">Caveira<br><small>🪙 1500</small></button><button class="hcard" type="button" data-h="deserto">Areia<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="verde">Camuflado Verde<br><small>🪙 900</small></button><button class="hcard" type="button" data-h="cinza">Camuflado Urbano<br><small>🪙 900</small></button><button class="hcard" type="button" data-h="branco">Branco Tático<br><small>🪙 500</small></button><button class="hcard" type="button" data-h="cyber">Neon Roxo<br><small>🪙 1500</small></button><button class="hcard" type="button" data-h="sol">Sol Nascente<br><small>🪙 1800</small></button><button class="hcard" type="button" data-h="respingo">Respingo de Sangue<br><small>🪙 1200</small></button><button class="hcard" type="button" data-h="coroa">Coroa<br><small>🪙 1800</small></button><button class="hcard" type="button" data-h="tubarao">Tubarão<br><small>🪙 2500</small></button><button class="hcard" type="button" data-h="bussola">Bússola<br><small>🪙 1500</small></button></div>
     <b>Submetralhadora</b>
     <div><button class="gcard" type="button" data-g="padrao">Padrão<br><small>Grátis</small></button>
     <button class="gcard" type="button" data-g="natal">Árvore 🎄<br><small>Grátis</small></button></div>
@@ -13779,7 +13814,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
 
 
         // ====== SKINS E CAPACETES DO PAINTBALL ======
-        const PB = [["allblack", "All Black", 0, "#17171a", "#2b2b30", "#141417", "", "#151518", "v"], ["hoodie", "Hoodie Tático", 600, "#d9dce0", "#f4f4f5", "#141417", "", "#e5e7eb", "vl"], ["street", "Street Tático", 700, "#121214", "#e5e7eb", "#141417", "", "#e5e7eb", "cm"], ["flanela", "Flanela", 700, "#a3151c", "#1a0b0c", "#141417", "x", "#151518", ""], ["camo", "Camuflado Urbano", 900, "#8b9097", "#3f4248", "#8b9097", "c", "#303236", "vj"], ["deserto", "Deserto", 900, "#b39b73", "#7a6343", "#9d8661", "", "#8a7350", "vs"], ["operador", "Operador Urbano", 1000, "#2e3035", "#1d1e22", "#3a3d43", "c", "#d1d5db", "v"], ["casual", "Casual Tático", 1000, "#d6c8a8", "#17171a", "#141417", "", "#e5e7eb", "vl"], ["cyber", "Cyberpunk", 1500, "#141218", "#9333ea", "#141417", "", "#2b1b45", "vln"], ["esportivo", "Esportivo", 1200, "#0f1220", "#1d4ed8", "#141417", "", "#1e3a8a", "2lm"], ["tropa", "Tropa Negra", 1800, "#121214", "#e5e7eb", "#121214", "", "#d1d5db", "vks"], ["elite", "Elite", 2500, "#0d0e11", "#4b5563", "#0d0e11", "", "#111214", "vj"]], CAP = [["nenhum", "Sem capacete", 0], ["preto", "Preto Fosco", 500], ["listra", "Listra Branca", 600], ["vermelho", "Listra Vermelha", 800], ["azul", "Listra Azul", 800], ["caveira", "Caveira", 1500], ["deserto", "Areia", 800], ["verde", "Camuflado Verde", 900], ["cinza", "Camuflado Urbano", 900], ["branco", "Branco Tático", 500], ["cyber", "Neon Roxo", 1500], ["sol", "Sol Nascente", 1800], ["respingo", "Respingo de Sangue", 1200], ["coroa", "Coroa", 1800], ["tubarao", "Tubarão", 2500], ["bussola", "Bússola", 1500]];
+        const PB = [["allblack", "All Black", 0, "#17171a", "#2b2b30", "#141417", "", "#151518", "v"], ["hoodie", "Hoodie Tático", 600, "#d9dce0", "#f4f4f5", "#141417", "", "#e5e7eb", "vl"], ["street", "Street Tático", 700, "#121214", "#e5e7eb", "#141417", "", "#e5e7eb", "cm"], ["flanela", "Flanela", 700, "#a3151c", "#1a0b0c", "#141417", "x", "#151518", ""], ["camo", "Camuflado Urbano", 900, "#8b9097", "#3f4248", "#8b9097", "c", "#303236", "vj"], ["deserto", "Deserto", 900, "#b39b73", "#7a6343", "#9d8661", "", "#8a7350", "vs"], ["operador", "Operador Urbano", 1000, "#2e3035", "#1d1e22", "#3a3d43", "c", "#d1d5db", "v"], ["casual", "Casual Tático", 1000, "#d6c8a8", "#17171a", "#141417", "", "#e5e7eb", "vl"], ["cyber", "Cyberpunk", 1500, "#141218", "#9333ea", "#141417", "", "#2b1b45", "vln"], ["esportivo", "Esportivo", 1200, "#0f1220", "#1d4ed8", "#141417", "", "#1e3a8a", "2lm"], ["tropa", "Tropa Negra", 1800, "#121214", "#e5e7eb", "#121214", "", "#d1d5db", "vks"], ["elite", "Elite", 2500, "#0d0e11", "#4b5563", "#0d0e11", "", "#111214", "vj"], ["r0", "Tribal Branco", 3000, "#e9e4da", "#111111", "#111113", "r", "#f4f4f4", ""], ["r1", "Tático Oliva", 3000, "#141416", "#222226", "#4d5530", "r", "#18181a", ""], ["r2", "Estrela Café", 3000, "#4a2a1c", "#e3cfa8", "#d8c7a3", "r", "#5a3420", ""], ["r3", "Puffer Preto", 3000, "#101012", "#ececec", "#121214", "r", "#f4f4f4", ""], ["r4", "Sorriso", 3000, "#e6dcc2", "#111111", "#131315", "r", "#f4f4f4", ""], ["r5", "Racer Vermelho", 3000, "#141416", "#b3121b", "#141416", "r", "#b3121b", ""], ["r6", "Camadas", 3000, "#ececec", "#111113", "#151517", "r", "#f4f4f4", ""], ["r7", "Grafite", 3000, "#111113", "#eeeeee", "#b9babd", "r", "#f4f4f4", ""], ["r8", "Puffer Azul", 3000, "#6d93c4", "#f2f2f2", "#121214", "r", "#2f6fc0", ""], ["r9", "Listrado Fino", 3000, "#131315", "#bbbbbb", "#121214", "r", "#f4f4f4", ""], ["r10", "Colete Areia", 3000, "#141416", "#a98a5c", "#b39a72", "r", "#f4f4f4", ""], ["r11", "Listras Largas", 3000, "#151517", "#eeeeee", "#121214", "r", "#f4f4f4", ""], ["r12", "Neon Roxo", 3000, "#121214", "#7c22d6", "#121214", "r", "#8b33e8", ""], ["r13", "College", 3000, "#151517", "#e8dfc8", "#121214", "r", "#f4f4f4", ""], ["r14", "Vinho", 3000, "#6e1219", "#1a0508", "#121214", "r", "#a3161f", ""], ["r15", "Rachaduras", 3000, "#111113", "#eeeeee", "#d9dadd", "r", "#f4f4f4", ""], ["r16", "Puffer Gelo", 3000, "#efefef", "#151517", "#121214", "r", "#f4f4f4", ""], ["r17", "Corrente", 3000, "#131315", "#cccccc", "#3a3b40", "r", "#1b1b1d", ""], ["r18", "Urso", 3000, "#94704a", "#3a2414", "#2b2a24", "r", "#b58a5a", ""], ["r19", "Alça", 3000, "#131315", "#cfcfd2", "#c4c6ca", "r", "#f4f4f4", ""]], CAP = [["nenhum", "Sem capacete", 0], ["m_tv", "tv", 10000], ["m_frango", "frango", 10000], ["m_banana", "banana", 10000], ["m_burger", "burger", 10000], ["m_bobo", "bobo", 10000], ["m_shark", "shark", 10000], ["m_sapo", "sapo", 10000], ["m_mago", "mago", 10000], ["m_gato", "gato", 10000], ["m_caixa", "caixa", 10000], ["m_cone", "cone", 10000], ["m_fantasma", "fantasma", 10000], ["m_robo", "robo", 10000], ["m_rei", "rei", 10000], ["m_dino", "dino", 10000], ["m_melancia", "melancia", 10000], ["m_bloco", "bloco", 10000], ["m_papel", "papel", 10000], ["m_xerife", "xerife", 10000], ["m_vaca", "vaca", 10000], ["preto", "Preto Fosco", 500], ["listra", "Listra Branca", 600], ["vermelho", "Listra Vermelha", 800], ["azul", "Listra Azul", 800], ["caveira", "Caveira", 1500], ["deserto", "Areia", 800], ["verde", "Camuflado Verde", 900], ["cinza", "Camuflado Urbano", 900], ["branco", "Branco Tático", 500], ["cyber", "Neon Roxo", 1500], ["sol", "Sol Nascente", 1800], ["respingo", "Respingo de Sangue", 1200], ["coroa", "Coroa", 1800], ["tubarao", "Tubarão", 2500], ["bussola", "Bússola", 1500]];
         const pbTroca = [], pbGrupos = [];
         function pbPano(cor, det, tipo) {
             const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
@@ -13844,6 +13879,103 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { const k = i * M + j; idx.push(k, k + 1, k + M, k + M, k + 1, k + M + 1); }
             const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
         }
+        // ====== CAPACETES MÍTICOS ======
+        // cor do casco, cor de detalhe e desenho da pintura
+        const MITICOS = { tv:[0x23262f,0xf5b50a], frango:[0xf1efe9,0xdc2626], banana:[0xf6c915,0x5b3a10], burger:[0xd98e2b,0x3f9b2f], bobo:[0xf3f1f5,0x6d28d9], shark:[0x5b7fb8,0xf4f4f5], sapo:[0x46a81f,0xfacc15], mago:[0x4c1d95,0xfacc15], gato:[0x17171c,0xf472b6], caixa:[0xb98a52,0x7c5a30], cone:[0xea5b0c,0xf4f4f5], fantasma:[0xe9e4f5,0xa020f0], robo:[0x3b2a68,0x22d3ee], rei:[0x6b3f1d,0xf2b51d], dino:[0x2f8a1f,0xe8b33a], melancia:[0x2f8f2a,0x0f4d14], bloco:[0x8a5a30,0x4caf2a], papel:[0xeeeeee,0xbbbbbb], xerife:[0x5a2f17,0xc81e1e], vaca:[0xf4f4f4,0x111111] };
+        function miticoExtra(id, poe, casco) {
+            const [c1, c2] = MITICOS[id], PI = Math.PI;
+            const t = document.createElement('canvas'); t.width = 512; t.height = 256; const g = t.getContext('2d'), hex = c => '#' + c.toString(16).padStart(6, '0');
+            g.fillStyle = hex(c1); g.fillRect(0, 0, 512, 256); g.fillStyle = hex(c2);
+            let n = 11; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+            if (id === 'vaca') for (let i = 0; i < 45; i++) { g.beginPath(); g.ellipse(r() * 512, r() * 256, 8 + r() * 18, 6 + r() * 14, r() * 3, 0, 7); g.fill(); }
+            if (id === 'melancia') for (let x = 0; x < 512; x += 42) { g.beginPath(); for (let y = 0; y <= 256; y += 16) g.lineTo(x + r() * 14, y); for (let y = 256; y >= 0; y -= 16) g.lineTo(x + 14 + r() * 14, y); g.fill(); }
+            if (id === 'bloco' || id === 'caixa') for (let x = 0; x < 512; x += 32) for (let y = 0; y < 256; y += 32) { g.fillStyle = `rgba(0,0,0,${r() * 0.3})`; g.fillRect(x, y, 32, 32); }
+            if (id === 'dino' || id === 'sapo') { g.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 260; i++) { g.beginPath(); g.arc(r() * 512, r() * 256, 3 + r() * 6, 0, 7); g.fill(); } }
+            casco.map = new THREE.CanvasTexture(t);
+            const M = (c, brilho) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, emissive: brilho ? c : 0, emissiveIntensity: brilho ? 0.7 : 0 });
+            const bola = (c, x, y, z, a, b = a, d = a, br) => { const m = poe(new THREE.SphereGeometry(1, 16, 12), M(c, br), x, y, z); m.scale.set(a, b, d); return m; };
+            const cx = (c, x, y, z, w, h, d, br) => poe(new THREE.BoxGeometry(w, h, d), M(c, br), x, y, z);
+            const cil = (c, x, y, z, r1, r2, h, lados = 20) => poe(new THREE.CylinderGeometry(r1, r2, h, lados), M(c), x, y, z);
+            const cone = (c, x, y, z, raio, h, rz = 0, rx = 0, br) => { const m = poe(new THREE.ConeGeometry(raio, h, 12), M(c, br), x, y, z); m.rotation.set(rx, 0, rz); return m; };
+            const aro = (c, y, raio, tubo, x = 0, z = 0) => { const m = poe(new THREE.TorusGeometry(raio, tubo, 8, 36), M(c), x, y, z); m.rotation.x = PI / 2; return m; };
+            const par = f => [-1, 1].forEach(f);
+            const olhos = (y, z, raio) => par(k => { bola(0xffffff, k * 0.09, y, z, raio); bola(0x08080a, k * 0.09, y + 0.005, z + raio * 0.85, raio * 0.45); });
+            const dentes = () => { for (let i = -4; i <= 4; i++) { const a = i * 0.24; cone(0xffffff, Math.sin(a) * 0.225, 0.07, Math.cos(a) * 0.25, 0.015, 0.045, PI); cone(0xffffff, Math.sin(a) * 0.23, -0.072, Math.cos(a) * 0.255, 0.013, 0.038); } };
+            const coroa = (y, raio) => { cil(0xf2b51d, 0, y, 0, raio, raio, 0.04); for (let i = 0; i < 10; i++) { const a = i * PI / 5, x = Math.sin(a) * raio, z = Math.cos(a) * raio; cone(0xf2b51d, x, y + 0.05, z, raio * 0.2, 0.07); bola(0xf2b51d, x, y + 0.09, z, 0.009); bola(i % 2 ? 0xdc2626 : 0x2563eb, x * 1.03, y, z * 1.03, 0.012); } };
+            const tela = (rosto, cor) => { // caixa de TV com rosto de pixels
+                cx(c1, 0, 0.19, 0.02, 0.34, 0.22, 0.28); cx(0x07090d, 0, 0.19, 0.165, 0.28, 0.17, 0.012);
+                rosto.forEach(([x, y]) => cx(cor, x * 0.022, 0.19 + y * 0.022, 0.175, 0.02, 0.02, 0.006, true));
+                par(k => { const h = cil(0x8b8f99, k * 0.19, 0.17, 0.02, 0.065, 0.065, 0.045); h.rotation.z = PI / 2; const a = cil(0x8b8f99, k * 0.11, 0.37, 0, 0.006, 0.006, 0.15, 8); a.rotation.z = -k * 0.45; bola(0x8b8f99, k * 0.143, 0.44, 0, 0.018); }); };
+            ({
+                tv: () => { tela([[-4,1],[-3,2],[-2,1],[2,1],[3,2],[4,1],[-2,-1],[-1,-2],[0,-2],[1,-2],[2,-1],[-1,-1],[0,-1],[1,-1]], 0x38bdf8); [0xdc2626,0xf5b50a,0x22c55e,0x2563eb].forEach((c, i) => cx(c, 0.175, 0.26 - i * 0.047, 0.02, 0.02, 0.047, 0.285)); },
+                robo: () => tela([[-4,1],[-3,0],[-4,-1],[4,1],[3,0],[4,-1],[-1,-2],[0,-2],[1,-2]], 0x22d3ee),
+                frango: () => { olhos(0.17, 0.13, 0.065); cone(0xf59e0b, 0, 0.1, 0.24, 0.05, 0.11, 0, PI / 2); [-0.07, 0, 0.07].forEach((z, i) => bola(c2, 0, 0.25 + (i === 1 ? 0.03 : 0), z, 0.028, 0.05, 0.04)); for (let i = 0; i < 16; i++) { const a = 1.3 + i * 0.245; cone(c1, Math.sin(a) * 0.21, -0.08, Math.cos(a) * 0.21, 0.035, 0.11, PI); } },
+                banana: () => { cone(c1, 0, 0.27, 0, 0.09, 0.14); cil(c2, 0, 0.36, 0, 0.025, 0.03, 0.05, 8); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + PI / 4; const m = bola(c1, Math.sin(a) * 0.2, 0.11, Math.cos(a) * 0.2, 0.05, 0.13, 0.02); m.rotation.set(Math.cos(a) * 0.8, 0, -Math.sin(a) * 0.8); } cx(0x050505, 0, 0.105, 0.225, 0.3, 0.022, 0.015); par(k => { cx(0x050505, k * 0.075, 0.08, 0.232, 0.1, 0.045, 0.015); cx(0xffffff, k * 0.09, 0.09, 0.242, 0.015, 0.015, 0.004); cx(0xffffff, k * 0.074, 0.075, 0.242, 0.015, 0.015, 0.004); }); },
+                burger: () => { aro(0x7a3f1d, 0.1, 0.19, 0.035); aro(0x3f9b2f, 0.135, 0.2, 0.022); aro(0xdc2626, 0.155, 0.185, 0.018); cx(0xfbbf24, 0, 0.17, 0, 0.35, 0.012, 0.35); bola(0xd98e2b, 0, 0.215, 0, 0.215, 0.11, 0.215); for (let i = 0; i < 22; i++) { const a = i * 2.4, q = 0.03 + (i % 6) * 0.027; bola(0xfdf0c8, Math.sin(a) * q, 0.215 + 0.11 * Math.sqrt(1 - (q / 0.215) ** 2), Math.cos(a) * q, 0.008, 0.004, 0.014); } },
+                bobo: () => { par(k => { const c = k < 0 ? 0x6d28d9 : 0xdc2626; cone(c, k * 0.14, 0.24, 0, 0.085, 0.22, -k * 1.0); bola(0xf2b51d, k * 0.25, 0.3, 0, 0.032); cx(0x17171c, k * 0.07, 0.12, 0.185, 0.06, 0.012, 0.01); }); bola(0xdc2626, 0, -0.07, 0.265, 0.05); },
+                shark: () => { dentes(); cone(c1, 0, 0.28, -0.06, 0.07, 0.19, 0, -0.55); olhos(0.12, 0.16, 0.022); par(k => cx(0x050505, k * 0.085, 0.165, 0.18, 0.12, 0.065, 0.02)); cx(0x050505, 0, 0.19, 0.18, 0.08, 0.012, 0.012); },
+                sapo: () => { olhos(0.21, 0.09, 0.07); coroa(0.235, 0.05); bola(0xf472b6, 0.03, -0.15, 0.25, 0.045, 0.085, 0.016); },
+                mago: () => { cil(c1, 0, 0.13, 0, 0.3, 0.32, 0.018, 32); cil(0x3b1d12, 0, 0.165, 0, 0.17, 0.18, 0.05); cx(c2, 0, 0.165, 0.182, 0.065, 0.05, 0.012); cx(0x3b1d12, 0, 0.165, 0.19, 0.035, 0.025, 0.008); cone(c1, 0, 0.3, 0, 0.165, 0.24); cone(c1, 0.07, 0.43, 0, 0.055, 0.14, -0.9); bola(c2, 0.15, 0.44, 0, 0.025, 0.025, 0.025, true); const lua = poe(new THREE.TorusGeometry(0.03, 0.01, 8, 16, 4.2), M(c2, true), -0.03, 0.27, 0.125); lua.rotation.z = 1.2; },
+                gato: () => { par(k => { cone(c1, k * 0.13, 0.23, 0, 0.07, 0.13, -k * 0.4); cone(c2, k * 0.128, 0.225, 0.035, 0.04, 0.085, -k * 0.4); for (let i = 0; i < 3; i++) { const m = cx(0xffffff, k * 0.215, -0.085 - i * 0.022, 0.16, 0.1, 0.004, 0.004); m.rotation.set(0, k * 0.8, k * (i - 1) * 0.2); } }); bola(c2, 0, 0.11, 0.19, 0.018, 0.012, 0.012); },
+                caixa: () => { cx(c1, 0, 0.185, 0, 0.4, 0.17, 0.4); par(k => { const a = cx(c1, k * 0.24, 0.26, 0, 0.12, 0.012, 0.38); a.rotation.z = -k * 0.35; cx(0x17171c, k * 0.055, 0.21, 0.203, 0.022, 0.028, 0.006); }); const b = poe(new THREE.TorusGeometry(0.04, 0.007, 6, 16, PI), M(0x17171c), 0, 0.18, 0.203); b.rotation.z = PI; const l = document.createElement('canvas'); l.width = l.height = 128; const q = l.getContext('2d'); q.fillStyle = '#fde68a'; q.fillRect(0, 0, 128, 128); q.fillStyle = '#111'; q.font = 'bold 32px Arial'; q.textAlign = 'center'; ['Eu', 'Sou', 'Lindo'].forEach((w, i) => q.fillText(w, 64, 38 + i * 34)); poe(new THREE.PlaneGeometry(0.1, 0.11), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(l) }), 0.17, 0.08, 0.235); },
+                cone: () => { cil(c1, 0, 0.19, 0, 0.19, 0.22, 0.05); cone(c1, 0, 0.34, 0, 0.15, 0.3); aro(c2, 0.28, 0.112, 0.016); aro(c2, 0.36, 0.07, 0.014); par(k => cone(c1, k * 0.25, -0.05, 0, 0.045, 0.1, -k * PI / 2)); const l = document.createElement('canvas'); l.width = 256; l.height = 80; const q = l.getContext('2d'); q.fillStyle = '#facc15'; q.fillRect(0, 0, 256, 80); q.fillStyle = '#111'; q.font = '900 56px Arial'; q.textAlign = 'center'; q.fillText('DESVIO', 128, 60); poe(new THREE.PlaneGeometry(0.19, 0.06), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(l) }), 0, -0.155, 0.265); },
+                fantasma: () => { for (let i = 0; i < 22; i++) { const a = 1.1 + (i % 11) * 0.41, alto = i < 11 ? 0.14 : 0.02; cone(i % 2 ? 0xa020f0 : 0xd580ff, Math.sin(a) * 0.23, alto + (i % 3) * 0.035, Math.cos(a) * 0.23, 0.032, 0.17 + (i % 4) * 0.025, -Math.sin(a) * 0.4, Math.cos(a) * 0.4, true); } par(k => { const m = bola(0xc026ff, k * 0.075, 0.015, 0.238, 0.05, 0.018, 0.012, true); m.rotation.z = k * 0.35; }); },
+                rei: () => { coroa(0.215, 0.14); aro(0xf4f1ea, 0.15, 0.19, 0.035); par(k => { bola(0xf4f1ea, k * 0.215, -0.04, -0.02, 0.045, 0.19, 0.09); for (let i = 0; i < 4; i++) bola(0x17171c, k * 0.26, 0.07 - i * 0.07, -0.02 + (i % 2) * 0.04, 0.007, 0.014, 0.007); }); bola(0xc81e1e, 0, -0.02, -0.19, 0.15, 0.2, 0.07); },
+                dino: () => { dentes(); olhos(0.15, 0.13, 0.04); for (let i = 0; i < 6; i++) { const a = -0.3 + i * 0.42; cone(c2, 0, Math.cos(a) * 0.23, -Math.sin(a) * 0.23, 0.035, 0.09, 0, -a); } },
+                melancia: () => { const f = (c, raio, z) => { const m = poe(new THREE.CylinderGeometry(raio, raio, 0.035, 24, 1, false, 0, PI), M(c), 0.06, 0.29, z); m.rotation.set(0, 0, PI / 2); m.rotateX(PI / 2); }; f(0x1f7a1f, 0.11, 0); f(0xef3340, 0.09, 0.006); for (let i = 0; i < 5; i++) bola(0x111111, 0.01 + i * 0.026, 0.32 + (i % 2) * 0.025, 0.027, 0.006, 0.01, 0.004); bola(0xc81e1e, 0.18, 0.13, 0.11, 0.012, 0.05, 0.012); },
+                bloco: () => { cx(c2, 0, 0.17, 0, 0.4, 0.09, 0.4); for (let i = -5; i <= 5; i++) { cx(c2, i * 0.036, 0.115 - (i & 1) * 0.02, 0.2, 0.036, 0.035, 0.012); const x = i * 0.034, z = ((i * 7) % 5) * 0.06 - 0.1; cx(0x3f9b2f, x, 0.24, z, 0.012, 0.055, 0.012); cx([0xffffff, 0xf472b6, 0xfacc15][(i + 6) % 3], x, 0.275, z, 0.028, 0.028, 0.028); } },
+                papel: () => { cil(c1, 0, 0.26, 0, 0.12, 0.12, 0.15, 28); cil(0x8a6a44, 0, 0.337, 0, 0.045, 0.045, 0.004); aro(c1, 0.16, 0.19, 0.03); const a = cx(c1, 0.2, 0.15, -0.05, 0.19, 0.012, 0.14); a.rotation.z = -0.6; par(k => cx(0x17171c, k * 0.035, 0.28, 0.122, 0.008, 0.03, 0.006)); [-1, 0, 1].forEach(k => cx(0x17171c, k * 0.022, 0.235 + Math.abs(k) * 0.008, 0.122, 0.024, 0.007, 0.006)); },
+                xerife: () => { cil(c1, 0, 0.135, 0, 0.31, 0.3, 0.018, 32); cil(c1, 0, 0.23, 0, 0.13, 0.17, 0.17); aro(0x2a140a, 0.17, 0.166, 0.014); const e = cil(0xf2b51d, 0, 0.215, 0.158, 0.045, 0.045, 0.01, 5); e.rotation.x = PI / 2; for (let i = 0; i < 5; i++) { const a = i * PI * 0.4; cone(0xf2b51d, Math.sin(a) * 0.045, 0.215 + Math.cos(a) * 0.045, 0.16, 0.016, 0.04, -a); } const l = cone(c2, 0, -0.2, 0.17, 0.14, 0.16, PI); l.scale.z = 0.35; aro(c2, -0.14, 0.17, 0.028); },
+                vaca: () => { par(k => { cone(0xe8d3a0, k * 0.17, 0.2, 0, 0.04, 0.14, -k * 0.75); bola(c1, k * 0.24, 0.09, 0, 0.075, 0.03, 0.05); bola(0x7a2e3e, k * 0.04, 0.115, 0.235, 0.014, 0.022, 0.008); }); bola(0xf9a8d4, 0, 0.11, 0.19, 0.11, 0.055, 0.05); cil(0xf2b51d, 0, -0.215, 0.18, 0.022, 0.045, 0.06); bola(0x8a6a10, 0, -0.25, 0.18, 0.015); }
+            })[id]();
+        }
+        // ====== BALANÇO das peças soltas dos capacetes míticos (mola leve) ======
+        // cada item: [pivô onde a peça se prende, quais peças (pela posição), força]
+        function balancaPecas(id, grupo, base) {
+            const lados = (x, y, z, teste, f) => [-1, 1].map(k => [[k * x, y, z], p => p.x * k > 0.01 && teste(p), f]);
+            const antena = lados(0.075, 0.3, 0, p => p.y > 0.3, 1);
+            const regras = {
+                tv: antena, robo: antena,
+                bobo: lados(0.09, 0.2, 0, p => Math.abs(p.x) > 0.1 && p.y > 0.2, 0.8),
+                mago: [[[0.02, 0.4, 0], p => p.x > 0.04 && p.y > 0.4, 1.2]],
+                sapo: [[[0.03, -0.09, 0.25], p => p.y < -0.1 && p.z > 0.24, 1.2]],
+                vaca: [[[0, -0.18, 0.18], p => p.y < -0.19, 1.4]],
+                frango: [[[0, 0.23, 0], p => Math.abs(p.x) < 0.01 && p.y > 0.24, 0.7]],
+                papel: [[[0.11, 0.18, -0.05], p => p.x > 0.15, 1]],
+                xerife: [[[0, -0.13, 0.17], p => p.y < -0.19, 0.8]],
+                rei: lados(0.2, 0.13, -0.02, p => Math.abs(p.x) > 0.2 && p.y < 0.1, 0.5),
+                caixa: [[[0.17, 0.135, 0.235], p => p.z > 0.23 && p.x > 0.12, 1.2], ...lados(0.19, 0.27, 0, p => Math.abs(p.x) > 0.2 && p.y > 0.25, 0.5)],
+                gato: lados(0.18, -0.1, 0.16, p => Math.abs(p.x) > 0.2 && p.y < -0.05, 0.7),
+                banana: lados(0.1, 0.22, 0, p => Math.abs(p.x) > 0.1 && p.y > 0.1 && p.y < 0.12, 0.4),
+                fantasma: lados(0.18, 0.05, 0, p => Math.abs(p.x) > 0.1, 0.6),
+                melancia: [[[0.18, 0.18, 0.11], p => p.x > 0.17 && p.y < 0.15, 1]],
+                bloco: [[[0, 0.22, 0], p => p.y > 0.23, 0.4]]
+            }[id] || [];
+            const novas = grupo.children.slice(base);
+            regras.forEach(([pv, teste, forca], n) => {
+                const pecas = novas.filter(m => m.isMesh && m.parent === grupo && teste(m.position));
+                if (!pecas.length) return;
+                const pivo = new THREE.Group(); pivo.position.set(...pv); grupo.add(pivo);
+                pecas.forEach(m => { m.position.sub(pivo.position); pivo.add(m); });
+                const pos = new THREE.Vector3(), antes = new THREE.Vector3(), vel = new THREE.Vector3(), velAntes = new THREE.Vector3(), acc = new THREE.Vector3(), giro = new THREE.Quaternion();
+                let t0 = 0, ax = 0, az = 0, vx = 0, vz = 0;
+                pecas[0].onBeforeRender = () => {
+                    const agora = performance.now(), dt = Math.min((agora - t0) / 1000, 0.05);
+                    if (dt < 0.008) return; // segundo desenho do mesmo quadro
+                    const parado = agora - t0 > 250; t0 = agora;
+                    pos.setFromMatrixPosition(grupo.matrixWorld);
+                    vel.subVectors(pos, antes).divideScalar(dt); antes.copy(pos);
+                    if (parado || vel.lengthSq() > 400) { velAntes.set(0, 0, 0); vel.set(0, 0, 0); } // apareceu agora ou teleportou
+                    acc.subVectors(vel, velAntes).clampLength(0, 25); velAntes.copy(vel);
+                    acc.applyQuaternion(giro.setFromRotationMatrix(grupo.matrixWorld).invert());
+                    const brisa = Math.sin(agora / 420 + n * 2) * 2.5; // balancinho mesmo parado
+                    vx += (-90 * ax - 6 * vx - (acc.z + acc.y * 0.5) * 3 * forca + brisa * 0.6 * forca) * dt;
+                    vz += (-90 * az - 6 * vz + acc.x * 3 * forca + brisa * forca) * dt;
+                    ax = Math.max(-0.35, Math.min(0.35, ax + vx * dt)); az = Math.max(-0.35, Math.min(0.35, az + vz * dt));
+                    pivo.rotation.set(ax, 0, az);
+                };
+            });
+        }
         function fazCapacete(id) {
             const grupo = new THREE.Group(), PI = Math.PI;
             const casco = new THREE.MeshStandardMaterial({ map: capCache[id] || (capCache[id] = capPintura(id)), roughness: 0.42, metalness: 0.1, side: THREE.DoubleSide });
@@ -13868,6 +14000,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 poe(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 6), vao, s * 0.229, -0.015, -0.005).rotation.z = PI / 2;
                 poe(new THREE.BoxGeometry(0.022, 0.012, 0.08), vao, s * 0.055, 0.207, 0.01).rotation.z = -s * 0.26; // fendas do topo
             });
+            if (id.startsWith('m_')) { const base = grupo.children.length; miticoExtra(id.slice(2), poe, casco); balancaPecas(id.slice(2), grupo, base); }
             return grupo;
         }
         let capFoto; const capFotos = {};
@@ -13879,10 +14012,88 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 const sol = new THREE.DirectionalLight(0xffffff, 1.3); sol.position.set(-0.4, 1, 0.8); const contra = new THREE.DirectionalLight(0x99aaff, 0.6); contra.position.set(1, 0.2, -0.5);
                 cena.add(new THREE.AmbientLight(0xffffff, 0.75), sol, contra); capFoto = { r, cena, cam };
             }
-            const m = fazCapacete(id); capFoto.cena.add(m); capFoto.r.render(capFoto.cena, capFoto.cam); capFoto.cena.remove(m);
+            const m = fazCapacete(id), alto = id.startsWith('m_'); // míticos: câmera mais longe e mais de frente
+            if (alto) { capFoto.cam.position.set(0.62, 0.3, 1.32); capFoto.cam.lookAt(0, 0.07, 0.02); } else { capFoto.cam.position.set(0.52, 0.13, 0.76); capFoto.cam.lookAt(0, 0, 0.02); }
+            capFoto.cena.add(m); capFoto.r.render(capFoto.cena, capFoto.cam); capFoto.cena.remove(m);
             m.traverse(o => o.geometry && o.geometry.dispose());
             return capFotos[id] = capFoto.r.domElement.toDataURL();
         };
+        // ====== SKINS RARAS de paintball: estampa, relevo e peças que balançam ======
+        const RARAS = [["tribal", "tribal", "hdk"], ["", "", "svkc"], ["estrela", "estrelas", ""], ["", "", "pok"], ["smile", "", "rk"], ["racer", "bolsos", "zkc"], ["", "", "mnc"], ["pixo", "", "hd"], ["", "", "pokc"], ["finas", "estrela1", "sbk"], ["", "", "stk"], ["largas", "", "rk"], ["racer", "bolsos", "hzk"], ["college", "", "hk"], ["pixo", "", "hdc"], ["raios", "", "hk"], ["", "risca", "pohc"], ["", "", "sncwk"], ["urso", "camo", "hdc"], ["", "", "mbk"]];
+        function pbMola(pivo, malha, forca) {
+            const pos = new THREE.Vector3(), antes = new THREE.Vector3(), v = new THREE.Vector3(), va = new THREE.Vector3(), giro = new THREE.Quaternion();
+            let t0 = 0, ax = 0, az = 0, vx = 0, vz = 0;
+            malha.onBeforeRender = () => {
+                const t = performance.now(), dt = Math.min((t - t0) / 1000, 0.05);
+                if (dt < 0.008) return;
+                const novo = t - t0 > 250; t0 = t;
+                pos.setFromMatrixPosition(pivo.parent.matrixWorld); v.subVectors(pos, antes).divideScalar(dt); antes.copy(pos);
+                if (novo || v.lengthSq() > 400) { v.set(0, 0, 0); va.set(0, 0, 0); }
+                const a = v.clone().sub(va).clampLength(0, 25).applyQuaternion(giro.setFromRotationMatrix(pivo.parent.matrixWorld).invert()); va.copy(v);
+                const b = Math.sin(t / 450) * forca;
+                vx += (-80 * ax - 5 * vx - a.z * 3 * forca + b * 0.4) * dt; vz += (-80 * az - 5 * vz + a.x * 3 * forca + b) * dt;
+                ax = Math.max(-0.3, Math.min(0.3, ax + vx * dt)); az = Math.max(-0.3, Math.min(0.3, az + vz * dt));
+                pivo.rotation.set(ax, 0, az);
+            };
+        }
+        function pbDesenho(cor, det, tipo) {
+            const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+            let n = 5; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+            g.fillStyle = cor; g.fillRect(0, 0, 256, 256); g.fillStyle = g.strokeStyle = det;
+            const estrela = (x, y, R) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? R * 0.45 : R; g.lineTo(x + Math.sin(a) * q, y - Math.cos(a) * q); } g.fill(); };
+            if (tipo === 'largas') for (let y = 20; y < 256; y += 64) g.fillRect(0, y, 256, 30);
+            if (tipo === 'finas') for (let x = 6; x < 256; x += 24) g.fillRect(x, 0, 3, 256);
+            if (tipo === 'estrelas') [[50, 120], [110, 160], [200, 100], [180, 200]].forEach(([x, y]) => estrela(x, y, 24));
+            if (tipo === 'estrela1') estrela(40, 170, 30);
+            if (tipo === 'camo') for (let i = 0; i < 90; i++) { g.fillStyle = ['#15140f', '#4a4636', '#383328'][i % 3]; g.beginPath(); g.ellipse(r() * 256, r() * 256, 10 + r() * 18, 6 + r() * 9, r() * 3, 0, 7); g.fill(); }
+            if (tipo === 'bolsos') { g.lineWidth = 5; [30, 158].forEach(x => { g.strokeRect(x, 110, 60, 55); g.strokeRect(x + 8, 40, 30, 50); }); }
+            if (tipo === 'risca') for (let x = 20; x < 256; x += 64) g.fillRect(x, 0, 4, 256);
+            if (tipo === 'tribal' || tipo === 'raios') for (let i = 0; i < 14; i++) { let x = r() * 256, y = r() * 256; g.lineWidth = tipo === 'raios' ? 2 : 7; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 4; j++) { const nx = x + r() * 60 - 30, ny = y + r() * 60 - 20; if (tipo === 'raios') g.lineTo(nx, ny); else g.quadraticCurveTo(x + r() * 50 - 25, y, nx, ny); x = nx; y = ny; } g.stroke(); }
+            // dobras do tecido: vincos escuros com um fio de luz embaixo
+            g.lineWidth = 3; for (let i = 0; i < 26; i++) { const x = r() * 256, y = r() * 256, w = 20 + r() * 50; [['rgba(0,0,0,.22)', 0], ['rgba(255,255,255,.09)', 4]].forEach(([q, d]) => { g.strokeStyle = q; g.beginPath(); g.moveTo(x, y + d); g.quadraticCurveTo(x + w / 2, y + 9 + d, x + w, y - 3 + d); g.stroke(); }); }
+            const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+        }
+        function pbRara(i, cor, det, calca, blusa, perna, troca, grupo) {
+            const [arte, arteCalca, ex] = RARAS[i], tem = l => ex.includes(l), PI = Math.PI;
+            const listrada = arte === 'largas' || arte === 'finas';
+            blusa.map = pbDesenho(cor, det, listrada ? arte : ''); perna.map = pbDesenho(calca, det === '#111111' ? '#e8e8e8' : det === '#e3cfa8' ? '#4a2a1c' : det, arteCalca);
+            legs.forEach(({ geo, pos }) => { if (geo.attributes.uv) return; const n = pos.length / 3, uv = new Float32Array(n * 2), col = n / PR; for (let k = 0; k < n; k++) { uv[k * 2] = Math.floor(k / PR) / (col - 1); uv[k * 2 + 1] = 1 - (k % PR) / (PR - 1); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); });
+            const M = c => std(c, 0.85), D = M(det), prata = new THREE.MeshStandardMaterial({ color: 0xd5d8de, roughness: 0.25, metalness: 0.9 });
+            avatar.traverse(o => { if (o.isMesh && o.material === luva) troca(o, skinMat); }); // mãos sem a luva preta
+            if (tem('s') || tem('m')) { const m = tem('s') ? skinMat : M(det); [rig.armL, rig.armR].forEach(a => a.elbow.traverse(o => { if (o.isMesh && o.material === blusa) troca(o, m); })); }
+            const t = grupo(rig.chest), cx = (g, w, h, d, m, x, y, z) => pbPeca(g, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+            const aro = (g, m, R, tubo, y, ex1 = 1, ez = 1) => { const o = pbPeca(g, new THREE.TorusGeometry(R, tubo, 8, 24), m, 0, y, 0); o.rotation.x = PI / 2; o.scale.set(ex1, ez, 1); return o; };
+            if (arte && !listrada) { // estampa na frente
+                const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = g.strokeStyle = det; g.lineWidth = 9; g.textAlign = 'center';
+                if (arte === 'estrela') { g.beginPath(); for (let k = 0; k < 10; k++) { const a = k * PI / 5, q = k % 2 ? 48 : 110; g.lineTo(128 + Math.sin(a) * q, 128 - Math.cos(a) * q); } g.fill(); }
+                if (arte === 'smile') { g.beginPath(); g.arc(128, 128, 95, 0, 7); g.stroke(); [95, 161].forEach(x => { g.beginPath(); g.ellipse(x, 100, 12, 22, 0, 0, 7); g.fill(); }); g.beginPath(); g.arc(128, 135, 55, 0.2, PI - 0.2); g.stroke(); [90, 135, 165].forEach((x, k) => g.fillRect(x, 175, 9, 30 + k * 9)); }
+                if (arte === 'pixo') { g.font = 'italic 900 78px Impact'; g.fillText('BRABO', 128, 150); for (let k = 0; k < 7; k++) g.fillRect(40 + k * 28, 155, 4, 18 + (k * 17) % 40); }
+                if (arte === 'urso') { [[128, 140, 62], [72, 80, 30], [184, 80, 30]].forEach(([x, y, q]) => { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); }); g.fillStyle = cor; [103, 153].forEach(x => { g.beginPath(); g.arc(x, 130, 14, 0, 7); g.fill(); }); }
+                if (arte === 'tribal' || arte === 'raios') { const tx = pbDesenho(cor, det, arte).image; g.beginPath(); g.ellipse(128, 128, 120, 100, 0, 0, 7); g.clip(); g.drawImage(tx, 0, 0); }
+                if (arte === 'racer') { [-1, 1].forEach(k => { g.beginPath(); g.moveTo(128 + k * 20, 20); g.lineTo(128 + k * 90, 20); g.lineTo(128 + k * 50, 110); g.lineTo(128 + k * 20, 90); g.fill(); g.strokeRect(128 + k * 62 - 30, 150, 60, 60); }); }
+                if (arte === 'college') { g.fillRect(0, 30, 108, 180); g.fillRect(148, 30, 108, 180); g.strokeStyle = '#111'; [[30, 130], [180, 165]].forEach(([x, x2]) => { g.beginPath(); g.moveTo(x, 190); g.lineTo(x + 40, 150); g.stroke(); }); }
+                pbPeca(t, new THREE.PlaneGeometry(0.25, 0.25), new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(c), transparent: true, roughness: 0.9 }), 0, 0.22, 0.212);
+            }
+            if (tem('o')) { cx(t, 0.1, 0.42, 0.015, M(det), 0, 0.19, 0.2); [-1, 1].forEach(k => cx(t, 0.012, 0.42, 0.024, prata, k * 0.056, 0.19, 0.202)); }
+            if (tem('z')) { cx(t, 0.012, 0.43, 0.014, D, 0, 0.19, 0.215); [-1, 1].forEach(k => cx(t, 0.014, 0.25, 0.012, D, k * 0.13, 0.22, 0.19).rotation.z = k * 0.35); }
+            if (tem('p')) { // puffer: gomos em relevo no tronco e nos braços
+                [0.02, 0.1, 0.18, 0.26, 0.34].forEach((y, k) => aro(t, blusa, 0.17 + k * 0.008, 0.035, y, 1.08, 0.88));
+                [rig.armL, rig.armR].forEach(a => [a.shoulder, a.elbow].forEach(j => { const g = grupo(j); [-0.05, -0.12, -0.19].forEach(y => aro(g, blusa, 0.07, 0.025, y)); }));
+            }
+            if (!tem('p') && !tem('s')) [rig.armL, rig.armR].forEach(a => { const g = grupo(a.elbow), m = tem('m') ? M(det) : blusa; [-0.17, -0.2, -0.228].forEach((y, k) => aro(g, m, 0.056, 0.011, y).rotation.y = (k - 1) * 0.2); }); // tecido amontoado no punho
+            if (tem('r') || arte === 'college') { aro(t, D, 0.175, 0.02, -0.01, 1.14, 0.86); }
+            if (tem('h')) { const c = pbPeca(t, new THREE.TorusGeometry(0.13, 0.06, 10, 24), blusa, 0, 0.44, -0.05); c.rotation.x = PI / 2 - 0.25; const b = pbPeca(t, new THREE.SphereGeometry(0.12, 16, 12), blusa, 0, 0.36, -0.19); b.scale.set(1.15, 1, 0.55); }
+            if (tem('v') || tem('t')) { const m = M(tem('t') ? det : '#1c1c1f'), m2 = M(tem('t') ? '#8d7048' : '#09090a');
+                [-1, 1].forEach(k => { cx(t, 0.12, 0.34, 0.035, m, k * 0.095, 0.17, 0.205); cx(t, 0.06, 0.1, 0.36, m, k * 0.12, 0.37, 0); [0.09, 0.24].forEach(y => { cx(t, 0.085, 0.09, 0.03, m, k * 0.095, y, 0.235); cx(t, 0.09, 0.02, 0.034, m2, k * 0.095, y + 0.045, 0.237); }); }); cx(t, 0.33, 0.34, 0.035, m, 0, 0.17, -0.19); }
+            if (tem('b')) { cx(t, 0.045, 0.56, 0.02, M('#0a0a0b'), 0, 0.2, 0.232).rotation.z = -0.72; cx(t, 0.06, 0.04, 0.03, prata, 0.09, 0.3, 0.238); }
+            const pendura = (pai, x, y, z, forca, monta) => { const g = grupo(pai); g.position.set(x, y, z); const pv = new THREE.Group(); g.add(pv); monta(pv); pbMola(pv, pv.children[0], forca); };
+            const corrente = (pv, pontos) => new THREE.CatmullRomCurve3(pontos.map(q => new THREE.Vector3(...q))).getSpacedPoints(18).forEach((q, k) => pbPeca(pv, new THREE.TorusGeometry(0.01, 0.003, 5, 8), prata, q.x, q.y, q.z).rotation.y = k % 2 ? PI / 2 : 0);
+            if (tem('d')) [-1, 1].forEach(k => pendura(rig.chest, k * 0.04, 0.4, 0.222, 1, pv => { cx(pv, 0.008, 0.15, 0.008, M('#f2f2f2'), 0, -0.075, 0); cx(pv, 0.014, 0.03, 0.014, prata, 0, -0.16, 0); }));
+            if (tem('n')) pendura(rig.chest, 0, 0.42, 0.215, 0.6, pv => { corrente(pv, [[-0.08, 0, -0.02], [0, -0.17, 0.02], [0.08, 0, -0.02]]); pbPeca(pv, new THREE.CylinderGeometry(0.025, 0.025, 0.01, 6), prata, 0, -0.19, 0.02).rotation.x = PI / 2; });
+            if (tem('c')) pendura(rig.pelvis, 0.12, 0.08, 0.17, 1, pv => corrente(pv, [[0.06, 0, -0.04], [0.02, -0.18, 0.02], [-0.07, -0.04, 0]]));
+            if (tem('k')) [rig.legL, rig.legR].forEach((l, k) => { const g = grupo(l.knee.parent), x = (k ? 1 : -1) * 0.105; cx(g, 0.05, 0.13, 0.12, perna, x, -0.27, 0); cx(g, 0.058, 0.035, 0.128, perna, x, -0.2, 0); });
+            if (tem('w')) [rig.armL, rig.armR].forEach(a => aro(grupo(a.elbow), M('#08080a'), 0.05, 0.018, -0.2));
+        }
         function pbVeste(id) {
             const k = PB.find(p => 'pb_' + p[0] === id); if (!k) return;
             const [, , , cor, det, calca, tipo, pe, ex] = k, tem = l => ex.includes(l);
@@ -13922,7 +14133,9 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 caixa(g, 0.04, 0.12, 0.1, perna, sx * 0.095, -0.27, 0); // bolso cargo
                 if (tem('j')) caixa(grupo(l.knee), 0.11, 0.12, 0.05, preto, 0, -0.02, 0.085);
             });
+            if (tipo === 'r') pbRara(+k[0].slice(1), cor, det, calca, blusa, perna, troca, grupo);
             let salvo = 'nenhum'; try { salvo = localStorage.getItem('jogo3d-capacete') || 'nenhum'; } catch (e) {}
+            salvo = window.capPrevia || salvo; // provando um capacete no lobby
             const h = CAP.find(c => c[0] === salvo);
             if (h && salvo !== 'nenhum') {
                 rig.head.children.forEach(o => { if (o.material === hairMat) o.visible = false; });
@@ -16835,6 +17048,9 @@ body.com-itens #ammo { margin-bottom:32px; }
 #capacetes button{background:#24242b;color:#fff;border:2px solid #3f3f48;border-radius:8px;padding:8px;font-weight:bold}
 #capacetes button.on{border-color:#ef4444}
 #capacetes canvas{display:block;margin:auto}
+#capacetes button.mitico{background:linear-gradient(160deg,#a855f7,#4c1d95);border-color:#d8b4fe;box-shadow:0 0 10px #a855f7aa}
+#capacetes button.mitico.on{border-color:#fff}
+#capacetes button.mitico small{color:#fde047}
 </style>
 <div id="capacetes"><button type="button" onclick="this.parentNode.style.display='none'">‹ Voltar</button><h2>Capacetes</h2><div class="grade"></div></div>
 <script>
@@ -16843,11 +17059,12 @@ window.abreCapacetes = () => {
     let usado = 'nenhum'; try { usado = localStorage.getItem('jogo3d-capacete') || 'nenhum'; } catch (e) {}
     grade.replaceChildren(...[...document.querySelectorAll('#shop .hcard')].map(o => {
         const id = o.dataset.h, b = document.createElement('button'), c = document.createElement(id === 'nenhum' ? 'div' : 'img');
-        b.type = 'button'; b.className = id === usado ? 'on' : '';
+        b.type = 'button'; b.className = (id === usado ? 'on ' : '') + (o.dataset.m ? 'mitico' : '');
         c.style.cssText = 'display:block;width:100%;aspect-ratio:1.1';
         if (id !== 'nenhum') c.src = window.iconeCapacete(id);
         const preco = Prog.preco(o), t = document.createElement('div');
         t.textContent = o.firstChild.textContent + ' · ' + (preco ? '🪙 ' + preco : id === usado ? '✔ Equipado' : 'Equipar');
+        if (o.dataset.m) { c.style.objectFit = 'contain'; const r = document.createElement('small'); r.textContent = '★ MÍTICA'; t.append(document.createElement('br'), r); }
         b.append(c, t);
         b.onclick = () => {
             if (Prog.preco(o) && !Prog.compra(o)) return;
