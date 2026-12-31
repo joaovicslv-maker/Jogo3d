@@ -4221,6 +4221,34 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         // ====== ABERTURA: carregamento com contagem, depois a tela escura vai clareando ======
         let abrindo = false;
+        // --- LARGADA: 5, 4, 3, 2, 1, VALENDO! Ninguém anda nem atira até o fim ---
+        let largadaT = 0;
+        const contando = () => mp.on && !mp.coop && performance.now() < (mp.largada || 0);
+        function largada() {
+            clearTimeout(largadaT); document.getElementById('largada')?.remove();
+            mp.largada = performance.now() + 5000; mp.protegido = mp.largada + 1000;
+            releaseInputs();
+            const e = document.createElement('div');
+            e.id = 'largada';
+            e.style.cssText = 'position:fixed;left:0;right:0;top:28%;z-index:95;pointer-events:none;text-align:center;font:900 96px Arial,sans-serif;color:#facc15;text-shadow:0 4px 0 #000,0 0 24px #000';
+            document.body.appendChild(e);
+            const passo = n => {
+                if (!mp.on) { e.remove(); return; }
+                e.textContent = n || 'VALENDO!';
+                if (e.animate) e.animate([{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 250 });
+                if (n) { // batida grave e bipe
+                    tone('sine', 140, 45, 0.6, 0.35); tone('square', 660, 660, 0.12, 0.18); hiss('lowpass', 400, 0.3, 0.2);
+                    narra(String(n));
+                    largadaT = setTimeout(passo, 1000, n - 1);
+                } else { // buzina de arena e apito
+                    [220, 277, 330].forEach(f => tone('sawtooth', f, f * 0.98, 0.22, 1.1));
+                    tone('square', 2300, 2500, 0.1, 0.6); hiss('highpass', 3000, 0.15, 0.6);
+                    narra('Valendo!');
+                    largadaT = setTimeout(() => e.remove(), 900);
+                }
+            };
+            passo(5);
+        }
         function abertura() {
             if (abrindo) return;
             abrindo = true; isPlaying = false; releaseInputs(); refreshUI();
@@ -4231,19 +4259,22 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 '<div id="ab-num" style="font-weight:bold;font-size:72px;color:#facc15">5</div>' +
                 '<div style="width:min(70vw,360px);height:10px;border-radius:6px;background:#1e293b;overflow:hidden"><div id="ab-barra" style="width:0;height:100%;background:#facc15;transition:width 5s linear"></div></div>';
             document.body.appendChild(t);
+            const versus = mp.on && !mp.coop;
+            if (versus) { mp.largada = Infinity; t.querySelector('#ab-num').style.display = 'none'; t.querySelector('#ab-barra').style.transitionDuration = '2s'; }
             const num = t.querySelector('#ab-num'), barra = t.querySelector('#ab-barra');
             barra.offsetWidth; barra.style.width = '100%';
             setTimeout(() => { try { renderer.compile(scene, camera); } catch (e) {} }, 100); // prepara os gráficos escondido
-            let resta = 5;
+            let resta = versus ? 2 : 5;
             const conta = setInterval(() => {
-                if (--resta > 0) { num.textContent = resta; click(700, 0.5); return; }
+                if (--resta > 0) { num.textContent = resta; if (!versus) click(700, 0.5); return; }
                 clearInterval(conta);
                 t.innerHTML = ''; t.offsetWidth; t.style.opacity = '0'; // fica escuro e vai clareando
                 setTimeout(() => {
                     t.remove(); abrindo = false;
-                    if ((lobby && lobby.aberto) || overlay.style.display !== 'none') return;
+                    if ((lobby && lobby.aberto) || overlay.style.display !== 'none') { mp.largada = 0; return; }
                     isPlaying = true; refreshUI();
-                }, 2000);
+                    if (versus) largada();
+                }, versus ? 600 : 2000);
             }, 1000);
         }
         window.addEventListener('keydown', e => { if (abrindo) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
@@ -5206,7 +5237,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             anda();
         }
         function fire() {
-            if (maosVazias || espect || mp.fora) return;
+            if (maosVazias || espect || mp.fora || contando()) return;
             const now = performance.now();
             if (swapF >= 0 || levF >= 0 || (mergF >= 0 && mergF < 6)) { wantShot = false; return; } // atira no ar e deitado
             if (usingDoze && reloadF >= 0 && ammo.doze > 0 && rollF < 0) { // interrompe a recarga para atirar
@@ -8981,9 +9012,23 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const x = document.getElementById('hitx');
             x.classList.add('on'); clearTimeout(tempoX); tempoX = setTimeout(() => x.classList.remove('on'), 160);
         }
+        // --- NARRADOR: voz do aparelho anunciando as eliminações no paintball ---
+        function narra(texto) {
+            const v = window.speechSynthesis;
+            if (!v) return;
+            const f = new SpeechSynthesisUtterance(texto);
+            f.lang = 'pt-BR'; f.pitch = 0.6; f.rate = 1.05; f.volume = 1;
+            const voz = v.getVoices().find(x => /^pt[-_]BR/i.test(x.lang));
+            if (voz) f.voice = voz;
+            v.speak(f);
+        }
+        // alguns celulares só deixam falar depois de um toque
+        addEventListener('pointerdown', () => { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('')); }, { once: true });
         function mpDano(m) {
             if (!mp.on || dead || mp.caido || mp.fora || mp.volta || performance.now() < mp.protegido) return;
+            if (mp.paint) m.d = hp; // paintball: um tiro elimina
             hp = Math.max(0, hp - m.d); if (mp.paint) sofreTinta(COR_BOT); hurt = 1; indicaDano(m.de[0], m.de[1], m.d); hurtEl.style.opacity = mp.paint ? 0 : 1; mostraVida();
+            if (!hp && mp.paint) narra('Você foi eliminado!');
             if (!hp && mp.bots && mp.paint) { mp.fora = true; releaseInputs(); aviso('Você saiu! Pode andar, sem atirar, até a rodada acabar.'); fimRodada(); }
             else if (!hp) mpMorre(player.position.x - m.de[0], player.position.z - m.de[1]);
         }
@@ -9095,7 +9140,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 else if (m.t === 'matou') Prog.ganha(m.c ? 40 : 25, m.c ? 8 : 5, m.c ? 'c' : 'z');
                 else if (m.t === 'fim') fimCoop(m.r);
                 else if (['ajuda', 'levanta', 'ergui'].includes(m.t)) window.ajudaRede?.(m);
-                else if (m.t === 'morri') { if (mp.coop) { if (mp.host) perdeVida('amigo'); return; } else { mp.eu++; placar(); Prog.ganha(100, 25, 'd'); } moveRemoto(); corpoRemoto(); remoto.raiz.visible = false; if (mp.alvo) mp.alvo.m = 1; }
+                else if (m.t === 'morri') { if (mp.coop) { if (mp.host) perdeVida('amigo'); return; } else { mp.eu++; placar(); Prog.ganha(100, 25, 'd'); if (mp.paint) narra('Oponente eliminado!'); } moveRemoto(); corpoRemoto(); remoto.raiz.visible = false; if (mp.alvo) mp.alvo.m = 1; }
             });
             con.on('close', () => { if (mp.con === con) encerra('O rival saiu do duelo.'); });
         }
@@ -9227,7 +9272,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             else if (['ajuda', 'levanta', 'ergui'].includes(m.t)) window.ajudaRede?.(m);
             else if (m.t === 'morri') {
                 if (mp.coop) { if (mp.host) perdeVida(m.id); }
-                else if (m.por === S.eu) { mp.eu++; placar(); }
+                else if (m.por === S.eu) { mp.eu++; placar(); if (mp.paint) narra('Oponente eliminado!'); }
                 const j = S.outros.get(m.id); if (j && j.alvo && !mp.coop) { j.alvo.m = 1; j.corpo.raiz.visible = false; }
             }
         }
@@ -9485,9 +9530,9 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         function botRecebe(m) { // seus tiros chegam aqui
             const b = mp.bot;
             if (!b || m.t !== 'dano' || b.vida <= 0) return;
-            b.vida -= m.d; b.dor = mp.paint ? 0 : 18;
+            b.vida -= mp.paint ? b.vida : m.d; b.dor = mp.paint ? 0 : 18;
             if (b.vida > 0) return;
-            mp.eu++; Prog.ganha(100, 25, 'd'); botCai(b);
+            mp.eu++; Prog.ganha(100, 25, 'd'); if (mp.paint) narra('Oponente eliminado!'); botCai(b);
         }
         const dentro = (x, y, z, r) => obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r && y > o.minY && y < o.maxY);
         // escolhe um abrigo perto, a uma boa distância do jogador (nunca o mesmo duas vezes seguidas)
@@ -9531,6 +9576,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 mp.fora = false; nascer(ladoNasce()[0]);
                 noCorpo.splice(0).forEach(m => { m.parent?.remove(m); m.geometry.dispose(); });
                 mp.bots.forEach(b => { usaBot(b); botNasce(b); }); placar();
+                largada();
             }
             mp.bots.forEach(b => { usaBot(b); botPasso(); });
             usaBot(mp.bots[0]);
@@ -9602,7 +9648,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 maoNoAlto({ shoulder: remoto.n(rig.armL.shoulder), elbow: remoto.n(rig.armL.elbow), wrist: remoto.n(rig.armL.wrist) });
                 remoto.raiz.updateMatrixWorld(true); return;
             }
-            if (mp.volta) { botAnima(b, 0, 1); return; }
+            if (mp.volta || contando()) { botAnima(b, 0, 1); return; }
             botMira(b);
             const p = b.alvo, dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || 0.01, ux = dx / d, uz = dz / d;
             let ve = !!b.mira && d < 30;
@@ -9674,7 +9720,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (b.acerto > 0 && --b.acerto === 0) {
                 const v = b.vitima;
                 if (v === 'eu') { const antes = hp; mpDano({ d: b.dano, de: [b.x, b.z] }); if (antes > 0 && hp <= 0) { b.pontos++; placar(); } }
-                else if (v && v.vida > 0) { if (mp.paint) sujaCorpo(v.corpo.n(rig.chest), v.corpo.n(rig.chest).localToWorld(new THREE.Vector3((Math.random() - .5) * .25, .05 + Math.random() * .3, Math.random() < .5 ? .17 : -.17)), b.time === 0 ? COR_EU : COR_BOT); v.vida -= mp.paint ? 34 : 20; if (v.vida <= 0) { b.pontos++; botCai(v); } }
+                else if (v && v.vida > 0) { if (mp.paint) sujaCorpo(v.corpo.n(rig.chest), v.corpo.n(rig.chest).localToWorld(new THREE.Vector3((Math.random() - .5) * .25, .05 + Math.random() * .3, Math.random() < .5 ? .17 : -.17)), b.time === 0 ? COR_EU : COR_BOT); v.vida -= mp.paint ? v.vida : 20; if (v.vida <= 0) { if (mp.paint) narra(v.time === 0 ? 'Aliado eliminado!' : 'Oponente eliminado!'); b.pontos++; botCai(v); } }
             }
             // sem ver o alvo, continua metendo bala no abrigo dele para ele não botar a cara
             const suprime = !ve && b.estado === 'espia' && b.mira && d < 30;
@@ -10460,6 +10506,7 @@ function poseBranca() {
                     }
                 }
                 if (auto) { dirX = auto.x; dirZ = auto.z; mag = auto.mag; }
+                if (contando()) { releaseInputs(); dirX = dirZ = mag = 0; velX = velZ = 0; }
                 const dirLen = Math.hypot(dirX, dirZ);
 
                                 const spd = auto ? auto.vel : ducking ? speedWalk * 0.6 : hipRun ? speedRun : (aimT > 0 ? speedWalk * 0.65 : (isRunning ? speedRun : speedWalk));
