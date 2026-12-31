@@ -548,7 +548,7 @@ const Prog = (() => {
     const PRECOS = { 'w:pistola': 300, 'w:sub': 900, 'w:doze': 1500, 'w:kar': 2200, 'w:fal': 1900, 'w:facao': 500, 'w:machado': 800,
         's:natal': 800, 's:social': 1000, 's:urbano': 1200, 's:quebra': 1500, 's:mulher': 1500, 's:peste': 2500, 's:esqueleto': 3000, 's:coelho': 2000, 's:mergulhador': 2000, 's:entregador': 2000, 's:exercito': 4000, 's:jacare': 1, 's:tubarao': 4000,
         'g:natal': 600, 'p:foguete': 700, 'd:bengala': 700, 'f:canhao': 900, 'k:caveira': 3000,
-        'b:sombria': 300, 'b:branca': 300, 'b:vermelha': 500, 'b:azul': 500, 'b:roxo': 500, 'b:toxica': 800, 'b:real': 1200, 'b:amor': 800, 'b:ciano': 500, 'b:exercito': 700, 'b:graffiti': 800, 'b:demoniaca': 1500 };
+        's:pb_hoodie': 600, 's:pb_street': 700, 's:pb_flanela': 700, 's:pb_camo': 900, 's:pb_deserto': 900, 's:pb_operador': 1000, 's:pb_casual': 1000, 's:pb_cyber': 1500, 's:pb_esportivo': 1200, 's:pb_tropa': 1800, 's:pb_elite': 2500, 'h:branco': 500, 'h:preto': 500, 'h:vermelho': 800, 'h:deserto': 800, 'h:cyber': 1500, 'h:ouro': 3000, 'h:bussola': 1500, 'h:tubarao': 2500, 'h:coroa': 1800, 'h:respingo': 1200, 'h:sol': 1800, 'h:cinza': 900, 'h:verde': 900, 'h:caveira': 1500, 'h:azul': 800, 'h:listra': 600, 'b:sombria': 300, 'b:branca': 300, 'b:vermelha': 500, 'b:azul': 500, 'b:roxo': 500, 'b:toxica': 800, 'b:real': 1200, 'b:amor': 800, 'b:ciano': 500, 'b:exercito': 700, 'b:graffiti': 800, 'b:demoniaca': 1500 };
     const chave = o => Object.entries(o.dataset)[0]?.join(':');
     const LEND = ['s:coelho', 's:mergulhador', 's:esqueleto', 's:jacare'];
     const rotulo = c => c === '🔒' ? '🔒 Código' : `🪙 ${c}`;
@@ -691,6 +691,7 @@ const Prog = (() => {
             for (let i = 0; i < f.length; i++) atualizaVisiveis(f[i], forca);
         };
         // o mesmo para o boneco: era recalculado inteiro, com todas as armas escondidas, 5 vezes por passo
+        var atualizaArvore = atualizaVisiveis;
         var atualizaCorpo = () => player.visible && avatar.visible ? atualizaVisiveis(player, true) : player.updateMatrixWorld(true);
         renderer.render = (cena, cam) => {
             if (!cena.isScene) return desenhaCru(cena, cam);
@@ -1757,9 +1758,9 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         rig.spine = new THREE.Group();
         rig.spine.position.set(0, 0.08, 0);
         rig.pelvis.add(rig.spine);
-        const spineMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.24, 14), jacketMat);
+        const spineMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.172, 0.24, 14), jacketMat);
         spineMesh.position.y = 0.12;
-        spineMesh.scale.set(1.13, 1, 1.04);
+        spineMesh.scale.set(1.22, 1, 0.9); // cintura cheia: emenda o peito no quadril
         spineMesh.castShadow = true;
         rig.spine.add(spineMesh);
 
@@ -4874,7 +4875,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         });
         const flames = [star, jet];
         flames.forEach(f => { f.visible = false; muzzleTip.add(f); });
-        const reserva = { faisca: [], fumo: [], fogo: [] };
+        const reserva = { faisca: [], fumo: [], fogo: [], baforada: [], clarao: [] };
         const pega = (k, cria) => { const m = reserva[k].pop() || cria(); m.userData.k = k; m.opacity = 1; return m; };
         const solta = m => m.userData.k ? reserva[m.userData.k].push(m) : m.dispose();
         const matFumo = () => pega('fumo', () => new THREE.SpriteMaterial({ map: smokeTex, transparent: true, depthWrite: false }));
@@ -5008,7 +5009,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         let baforadaTex = null;
         function fumaca(pos, dir) {
             if (!baforadaTex) baforadaTex = softTexture([[0, 'rgba(235,235,230,0.9)'], [1, 'rgba(180,180,175,0)']]);
-            const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: baforadaTex, transparent: true, depthWrite: false }));
+            const m = new THREE.Sprite(pega('baforada', () => new THREE.SpriteMaterial({ map: baforadaTex, transparent: true, depthWrite: false })));
             m.position.copy(pos); m.scale.set(0.1, 0.1, 1); scene.add(m);
             const vel = dir.clone().multiplyScalar(0.008 + Math.random() * 0.03);
             vel.x += (Math.random() - 0.5) * 0.012; vel.y += Math.random() * 0.01; vel.z += (Math.random() - 0.5) * 0.012;
@@ -6949,13 +6950,9 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const quer = fora ? 0 : Math.max(0, Math.min(1, 1 - hp / 200));
             feridaVista = fora ? 0 : feridaVista + (quer - feridaVista) * .1;
             const v = Math.round(feridaVista * 40) / 40; // só mexe na tela quando muda de verdade
-            // embaçado leve e sem pesar: quanto menos vida, menor a resolução do desenho
-            const nitidez = v < .4 ? 1 : v < .6 ? .82 : v < .8 ? .68 : .56;
-            if (Math.abs(renderer.getPixelRatio() - res * nitidez) > .001) renderer.setPixelRatio(res * nitidez);
             if (v === feridaPosta) return;
             feridaPosta = v;
             sombraVida.style.opacity = v;
-            renderer.domElement.style.filter = v ? `grayscale(${v})` : '';
         }
         const overlayHTML = document.getElementById('overlay').innerHTML;
 
@@ -8101,7 +8098,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 f.age++; f.vel.multiplyScalar(0.93); f.vel.y += 0.0004; f.m.position.add(f.vel);
                 const t = 0.1 + f.age * 0.012; f.m.scale.set(t, t, 1); f.m.material.opacity = 1 - f.age / 70;
             });
-            while (baforadas.length && baforadas[0].age >= 70) { const f = baforadas.shift(); scene.remove(f.m); f.m.material.dispose(); }
+            while (baforadas.length && baforadas[0].age >= 70) { const f = baforadas.shift(); scene.remove(f.m); solta(f.m.material); }
 
         }
 
@@ -8936,7 +8933,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 mesh.position.copy(origem); mesh.scale.z = m.w === 1 ? 4 : 10; mesh.lookAt(origem.clone().add(vel)); scene.add(mesh);
                 bullets.push({ mesh, vel, life: m.w === 2 ? 45 : 90, arma: m.w, rapida: m.w === 4, remoto: true });
             });
-            const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: clarao, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+            const f = new THREE.Sprite(pega('clarao', () => new THREE.SpriteMaterial({ map: clarao, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
             const tam = [0.45, 0.35, 1, 1.3][m.w];
             f.position.copy(origem); f.scale.setScalar(mp.paint ? 0 : tam); scene.add(f); claroes.push({ f, t: 4 });
             const dir = new THREE.Vector3().fromArray(m.d[0]);
@@ -9380,7 +9377,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         const SKINS_BOT = ['padrao', 'natal', 'social', 'urbano', 'quebra', 'mulher', 'peste', 'esqueleto', 'astronauta', 'coelho', 'mergulhador', 'entregador', 'exercito', 'jacare', 'tubarao'];
         function botSkin(b) { // cada vez que nasce vem com uma roupa diferente
-            const opcoes = SKINS_BOT.filter(k => k !== b.skin);
+            const opcoes = (mp.paint ? [...document.querySelectorAll('#shop .card[data-s^="pb_"]')].map(o => o.dataset.s) : SKINS_BOT).filter(k => k !== b.skin);
             b.skin = opcoes[Math.random() * opcoes.length | 0];
             if (vestirRemoto) try { vestirRemoto(b.skin); } catch (e) { console.warn(e); vestirRemoto('padrao'); }
         }
@@ -9448,7 +9445,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const braco = a => ({ shoulder: n(a.shoulder), elbow: n(a.elbow), wrist: n(a.wrist) });
             const R = braco(rig.armR), L = braco(rig.armL);
             R.shoulder.position.set(-0.30, 0.38, -0.04 * b.coice); L.shoulder.position.set(0.30, 0.38, 0);
-            remoto.raiz.updateMatrixWorld(true);
+            atualizaArvore(remoto.raiz, true);
             const peito = n(rig.chest), inv = peito.getWorldQuaternion(new THREE.Quaternion()).invert();
             const p = b.alvo, ombro = R.shoulder.getWorldPosition(new THREE.Vector3());
             const dir = E(p.x, p.y + 1.15, p.z).sub(ombro).normalize().applyQuaternion(inv);
@@ -9483,7 +9480,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const giraMao = (o, a) => { const c = n(o); if (c) c.quaternion.copy(local(a)); };
             giraMao(rifleR.g, R); giraMao(rifleL.g, L);
             if (esq > 0.001) cabecaInclinada(n(rig.spine), n(rig.chest), n(rig.neck), n(rig.head), Math.min(1, esq), 0.75 * paraTras, E(p.x, p.y + 1.15, p.z), 1);
-            remoto.raiz.updateMatrixWorld(true);
+            atualizaArvore(remoto.raiz, true);
         }
         function botRecebe(m) { // seus tiros chegam aqui
             const b = mp.bot;
@@ -9984,7 +9981,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             caixaMP.style.display = overlay.style.display === 'none' && !(lobby && lobby.duelo) ? 'none' : 'flex';
             caixaMP.style.zIndex = 61;
             for (let i = claroes.length - 1; i >= 0; i--)
-                if (--claroes[i].t <= 0) { scene.remove(claroes[i].f); claroes[i].f.material.dispose(); claroes.splice(i, 1); }
+                if (--claroes[i].t <= 0) { scene.remove(claroes[i].f); solta(claroes[i].f.material); claroes.splice(i, 1); }
             if (!mp.on) return;
             if (mp.sala) return salaQuadro();
             moveRemoto();
@@ -11181,7 +11178,7 @@ function poseBranca() {
             el.innerHTML = '<div id="lb-perfil"><svg viewBox="0 0 60 36" fill="#b9b9bd"><path d="M0 2l30 18L60 2l-8 11-22 15L8 13z"/><path d="M14 22l16 10 16-10-16 14z"/></svg><div><b></b><small>NÍVEL 12 <i></i></small></div></div><div id="lb-moedas">🪙 <b>12.350</b> <span>+</span></div><div id="lb-topo"><button type="button" id="lb-volta">⬅ Voltar</button><b id="lb-titulo"></b><div id="lb-secao"></div></div><div id="lb-baixo"><div id="lb-dica">👆 Deslize o dedo para girar</div><div id="lb-abas"></div><div id="lb-skins"></div></div>';
             const voltar = document.createElement('button'); voltar.id = 'lb-voltar'; voltar.type = 'button'; voltar.textContent = '🏠 Lobby';
             const css = document.createElement('style');
-            css.textContent = 'body.no-lobby>*:not(#caixa-fim):not(canvas):not(#lobby):not(#mochila-tela):not(#prog-aviso):not(#mp):not(#lb-engrenagem){visibility:hidden!important}' +
+            css.textContent = 'body.no-lobby>*:not(#caixa-fim):not(canvas):not(#lobby):not(#mochila-tela):not(#capacetes):not(#prog-aviso):not(#mp):not(#lb-engrenagem){visibility:hidden!important}' +
                 '#lb-engrenagem{position:fixed;z-index:62;width:42px;height:42px;padding:0;font-size:22px;border:2px solid #cbd5e1;border-radius:50%;background:rgba(15,23,42,.85);color:#fff;top:8px;left:calc(50% - 21px)}body.no-lobby #lb-engrenagem{left:auto;right:8px}' +
                 '#lobby{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:flex-start;padding:8px;box-sizing:border-box;font-family:Arial;touch-action:none;user-select:none;color:#fff}' +
                 '#lobby button,#lb-voltar{border:2px solid #cbd5e1;border-radius:12px;background:rgba(15,23,42,.85);color:#fff;font:bold 13px Arial;padding:9px 14px;margin:3px}' +
@@ -11383,10 +11380,16 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 try { localStorage.setItem(CHAVE, JSON.stringify({ v: document.lastModified, f: Object.fromEntries(lista.map(o => [o.dataset.s, fotos.get(o)])) })); } catch (e) {}
             }
             function abre(t) {
+                const atual = skinAtual();
+                if (atual && atual.dataset.s.startsWith('pb_') !== (modo === 3)) {
+                    let k; try { k = localStorage.getItem(modo === 3 ? 'jogo3d-pbskin' : 'jogo3d-skin'); } catch (e) {}
+                    const c = document.querySelector(`#shop .card[data-s="${k || (modo === 3 ? 'pb_allblack' : 'padrao')}"]`);
+                    if (c) { c.click(); equipada = c; }
+                }
                 if (tela === 'personagem' && t !== 'personagem' && equipada && skinAtual() !== equipada) equipada.click(); // só vale a equipada
                 tela = t; previaTinta = null;
                 // fora da tela de personagem só aparece skin comprada
-                if (t !== 'personagem' && skinAtual() && Prog.preco(skinAtual())) document.querySelector('#shop .card[data-s="padrao"]')?.click();
+                if (t !== 'personagem' && skinAtual() && Prog.preco(skinAtual())) document.querySelector(`#shop .card[data-s="${modo === 3 ? 'pb_allblack' : 'padrao'}"]`)?.click();
                 if (comPersonagem()) { mostrarTudo(); desenhar = false; for (let i = 0; i < 40; i++) animate(); } // monta a pose e o pano
                 ang = 0;
                 if (t === 'personagem') {
@@ -11396,7 +11399,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 }
                 el.classList.toggle('char', t === 'personagem'); vitrine.rotation.x = 0; giro.rotation.y = Math.PI / 2; menu(); if (t === 'armas') mostraArma(); esconder(); }
             let slotSel = 0, secao = 'armas'; // 'armas' e 'skins' = loja; 'inv' = inventário
-            const cartas = () => [...document.querySelectorAll('#shop .card')];
+            const cartas = () => [...document.querySelectorAll('#shop .card')].filter(o => o.dataset.s.startsWith('pb_') === (modo === 3));
             const daAba = o => !!Prog.preco(o) === (secao === 'skins'); // loja: só o que falta; inventário: só o comprado
             function vai(s, t) { if (equipada && skinAtual() !== equipada) equipada.click(); secao = s; abre(t); }
             function menu() {
@@ -11410,6 +11413,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     if (secao !== 'armas') topo.push(botao('Personagem', tela === 'personagem', () => vai(secao, 'personagem'), 'sub '), botao('De arma', tela === 'armas', () => vai(secao, 'armas'), 'sub '));
                 }
                 if (secao === 'inv' && !invPaint() && (tela === 'armas' || tela === 'personagem')) topo.push(botao('🎒 Mochila', false, () => window.abreMochila(), 'sub '));
+                if (modo === 3 && (tela === 'armas' || tela === 'personagem')) topo.push(botao('Capacetes', false, () => window.abreCapacetes()));
                 $('#lb-secao').replaceChildren(...topo);
                 el.classList.toggle('inicio', tela === 'inicio'); el.classList.toggle('modos', tela === 'modos');
                 el.classList.toggle('vitrine', tela === 'armas' || tela === 'mochila'); // loja de armas organizada em grade
@@ -11691,7 +11695,8 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
     <button class="card" type="button" data-s="exercito">Exército Brasileiro 🇧🇷<br><small>Grátis</small></button>
 <button class="card" type="button" data-s="jacare">Jacaré Lendário 🐊<br><small>Código</small></button>
 <button class="card" type="button" data-s="tubarao">Tubarão 🦈<br><small>Grátis</small></button>
-<button class="card" type="button" data-s="astronauta">Astronauta 👩‍🚀<br><small>Grátis</small></button></div>
+<button class="card" type="button" data-s="astronauta">Astronauta 👩‍🚀<br><small>Grátis</small></button><button class="card" type="button" data-s="pb_allblack">All Black<br><small>Grátis</small></button><button class="card" type="button" data-s="pb_hoodie">Hoodie Tático<br><small>🪙 600</small></button><button class="card" type="button" data-s="pb_street">Street Tático<br><small>🪙 700</small></button><button class="card" type="button" data-s="pb_flanela">Flanela<br><small>🪙 700</small></button><button class="card" type="button" data-s="pb_camo">Camuflado Urbano<br><small>🪙 900</small></button><button class="card" type="button" data-s="pb_deserto">Deserto<br><small>🪙 900</small></button><button class="card" type="button" data-s="pb_operador">Operador Urbano<br><small>🪙 1000</small></button><button class="card" type="button" data-s="pb_casual">Casual Tático<br><small>🪙 1000</small></button><button class="card" type="button" data-s="pb_cyber">Cyberpunk<br><small>🪙 1500</small></button><button class="card" type="button" data-s="pb_esportivo">Esportivo<br><small>🪙 1200</small></button><button class="card" type="button" data-s="pb_tropa">Tropa Negra<br><small>🪙 1800</small></button><button class="card" type="button" data-s="pb_elite">Elite<br><small>🪙 2500</small></button></div>
+    <div style="display:none"><button class="hcard" type="button" data-h="nenhum">Sem capacete<br><small>Grátis</small></button><button class="hcard" type="button" data-h="preto">Preto Fosco<br><small>🪙 500</small></button><button class="hcard" type="button" data-h="listra">Listra Branca<br><small>🪙 600</small></button><button class="hcard" type="button" data-h="vermelho">Listra Vermelha<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="azul">Listra Azul<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="caveira">Caveira<br><small>🪙 1500</small></button><button class="hcard" type="button" data-h="deserto">Areia<br><small>🪙 800</small></button><button class="hcard" type="button" data-h="verde">Camuflado Verde<br><small>🪙 900</small></button><button class="hcard" type="button" data-h="cinza">Camuflado Urbano<br><small>🪙 900</small></button><button class="hcard" type="button" data-h="branco">Branco Tático<br><small>🪙 500</small></button><button class="hcard" type="button" data-h="cyber">Neon Roxo<br><small>🪙 1500</small></button><button class="hcard" type="button" data-h="sol">Sol Nascente<br><small>🪙 1800</small></button><button class="hcard" type="button" data-h="respingo">Respingo de Sangue<br><small>🪙 1200</small></button><button class="hcard" type="button" data-h="coroa">Coroa<br><small>🪙 1800</small></button><button class="hcard" type="button" data-h="tubarao">Tubarão<br><small>🪙 2500</small></button><button class="hcard" type="button" data-h="bussola">Bússola<br><small>🪙 1500</small></button></div>
     <b>Submetralhadora</b>
     <div><button class="gcard" type="button" data-g="padrao">Padrão<br><small>Grátis</small></button>
     <button class="gcard" type="button" data-g="natal">Árvore 🎄<br><small>Grátis</small></button></div>
@@ -12787,7 +12792,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
         const moletomDS = moletom.clone(); moletomDS.side = THREE.DoubleSide;
         const malha = std(0x08080a, 1); malha.side = THREE.DoubleSide;
         const tenis = std(0xf8fafc, 0.45), sola = std(0xd1d5db, 0.7);
-        const urbano = [], urbHide = [], urbAdd = [];
+        const urbano = [], urbHide = [], urbAdd = []; let pbAtiva = false; // paintball usa o corpo da urbana, sem o casaco
         const troca = (o, m) => urbano.push([o, m, o.material]);
         const veste = (parent, geo, mat, x, y, z) => { const m = box(parent, geo, mat, x, y, z); m.visible = false; urbAdd.push(m); return m; };
         rig.head.children.forEach(o => { // esconde cabelo e nariz
@@ -13707,7 +13712,161 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             piece(rig.head, g, mat, 0, 0, 0);
         });
 
+
+        // ====== SKINS E CAPACETES DO PAINTBALL ======
+        const PB = [["allblack", "All Black", 0, "#17171a", "#2b2b30", "#141417", "", "#151518", "v"], ["hoodie", "Hoodie Tático", 600, "#d9dce0", "#f4f4f5", "#141417", "", "#e5e7eb", "vl"], ["street", "Street Tático", 700, "#121214", "#e5e7eb", "#141417", "", "#e5e7eb", "cm"], ["flanela", "Flanela", 700, "#a3151c", "#1a0b0c", "#141417", "x", "#151518", ""], ["camo", "Camuflado Urbano", 900, "#8b9097", "#3f4248", "#8b9097", "c", "#303236", "vj"], ["deserto", "Deserto", 900, "#b39b73", "#7a6343", "#9d8661", "", "#8a7350", "vs"], ["operador", "Operador Urbano", 1000, "#2e3035", "#1d1e22", "#3a3d43", "c", "#d1d5db", "v"], ["casual", "Casual Tático", 1000, "#d6c8a8", "#17171a", "#141417", "", "#e5e7eb", "vl"], ["cyber", "Cyberpunk", 1500, "#141218", "#9333ea", "#141417", "", "#2b1b45", "vln"], ["esportivo", "Esportivo", 1200, "#0f1220", "#1d4ed8", "#141417", "", "#1e3a8a", "2lm"], ["tropa", "Tropa Negra", 1800, "#121214", "#e5e7eb", "#121214", "", "#d1d5db", "vks"], ["elite", "Elite", 2500, "#0d0e11", "#4b5563", "#0d0e11", "", "#111214", "vj"]], CAP = [["nenhum", "Sem capacete", 0], ["preto", "Preto Fosco", 500], ["listra", "Listra Branca", 600], ["vermelho", "Listra Vermelha", 800], ["azul", "Listra Azul", 800], ["caveira", "Caveira", 1500], ["deserto", "Areia", 800], ["verde", "Camuflado Verde", 900], ["cinza", "Camuflado Urbano", 900], ["branco", "Branco Tático", 500], ["cyber", "Neon Roxo", 1500], ["sol", "Sol Nascente", 1800], ["respingo", "Respingo de Sangue", 1200], ["coroa", "Coroa", 1800], ["tubarao", "Tubarão", 2500], ["bussola", "Bússola", 1500]];
+        const pbTroca = [], pbGrupos = [];
+        function pbPano(cor, det, tipo) {
+            const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+            g.fillStyle = cor; g.fillRect(0, 0, 64, 64);
+            if (tipo === 'c') for (let i = 0; i < 40; i++) { g.fillStyle = [det, '#d1d5db', '#4b5058'][i % 3]; g.beginPath(); g.ellipse((i * 37) % 64, (i * 23) % 64, 8, 4, i, 0, 7); g.fill(); }
+            if (tipo === 'x') { g.fillStyle = det; g.globalAlpha = 0.65; for (let i = 0; i < 64; i += 16) { g.fillRect(i, 0, 8, 64); g.fillRect(0, i, 64, 8); } }
+            const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2);
+            return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, side: THREE.DoubleSide });
+        }
+        function pbPeca(pai, geo, mat, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; pai.add(m); return m; }
+        function pbLimpa() {
+            pbTroca.splice(0).forEach(([o, m]) => o.material = m);
+            pbGrupos.splice(0).forEach(g => g.parent && g.parent.remove(g));
+        }
+        // ====== CAPACETES: modelo em peças + pintura projetada ======
+        const capCache = {};
+        function capPintura(id) {
+            const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
+            let n = 7; const r = () => (n = (n * 16807) % 2147483647) / 2147483647;
+            const pol = (cor, p) => { g.fillStyle = cor; g.beginPath(); p.forEach(q => g.lineTo(...q)); g.fill(); };
+            const bola = (cor, x, y, a, b = a) => { g.fillStyle = cor; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); };
+            g.fillStyle = { deserto: '#b7a077', verde: '#48523a', cinza: '#8d9095', branco: '#e6e8ec', respingo: '#e9eaee' }[id] || '#1b1c20'; g.fillRect(0, 0, 1024, 512);
+            const listra = { listra: '#eef0f3', vermelho: '#d0101c', azul: '#1158e0' }[id];
+            if (listra) { // faixa no topo e rasgos no lado
+                pol(listra, [[300, 180], [345, 180], [530, 20], [455, 20]]); pol(listra, [[357, 185], [372, 185], [570, 25], [548, 25]]);
+                for (let i = 0; i < 6; i++) { const y = 210 + i * 22; pol(listra, [[620 - i * 14, y], [380 - i * 8, y + 95 + i * 8], [600 - i * 14, y + 26]]); }
+            }
+            const camo = { verde: ['#2a3022', '#7d7450', '#1a1c16'], cinza: ['#55585e', '#c4c7cc', '#35373c'] }[id];
+            if (camo) for (let i = 0; i < 260; i++) bola(camo[i % 3], r() * 1024, r() * 512, 14 + r() * 30, 7 + r() * 14);
+            if (id === 'caveira') {
+                const x = 480, y = 190; bola('#e8e8e4', x, y, 105, 95); g.fillRect(x - 65, y + 60, 130, 95);
+                bola('#111', x - 45, y + 22, 30, 34); bola('#111', x + 45, y + 22, 30, 34); pol('#111', [[x, y + 50], [x - 14, y + 82], [x + 14, y + 82]]);
+                g.fillStyle = '#111'; for (let i = -48; i <= 48; i += 24) g.fillRect(x + i - 3, y + 100, 6, 55); g.fillRect(x - 65, y + 125, 130, 6);
+            }
+            if (id === 'branco') { pol('#1b1c20', [[190, 0], [225, 0], [330, 170], [295, 170]]); pol('#1b1c20', [[430, 210], [600, 190], [640, 260], [500, 390], [470, 370], [590, 260], [560, 225], [440, 240]]); }
+            if (id === 'cyber') { g.strokeStyle = '#a020f0'; g.lineWidth = 11; [[[300, 150], [360, 60], [450, 60], [480, 100]], [[470, 180], [540, 180], [580, 140], [640, 140]], [[500, 230], [600, 230], [520, 330], [420, 330]], [[350, 390], [470, 300]], [[180, 100], [130, 170], [60, 170]]].forEach(p => { g.beginPath(); p.forEach(q => g.lineTo(...q)); g.stroke(); }); }
+            if (id === 'sol') { const x = 560, y = 215; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; pol('#c8101a', [[x, y], [x + Math.cos(a) * 330, y + Math.sin(a) * 330], [x + Math.cos(a + 0.2) * 330, y + Math.sin(a + 0.2) * 330]]); } bola('#c8101a', x, y, 60); }
+            if (id === 'respingo') for (const [x, y, q] of [[440, 110, 70], [330, 340, 30], [600, 250, 24]]) { bola('#9e0b12', x, y, q * 0.6); for (let i = 0; i < 70; i++) { const a = r() * 7, d = r() * q * 2.2; bola('#9e0b12', x + Math.cos(a) * d, y + Math.sin(a) * d, 1 + r() * r() * q * 0.25); } }
+            if (id === 'coroa') { pol('#f4f4f4', [[430, 215], [420, 110], [460, 165], [485, 90], [510, 165], [552, 110], [540, 215]]); g.fillStyle = '#f4f4f4'; g.fillRect(425, 228, 122, 14); }
+            if (id === 'tubarao') { // boca com dentes subindo do queixo até atrás
+                const cima = x => 410 - (x - 250) * 0.55, L = 250, F = 620;
+                pol('#a10f16', [[L, cima(L)], [F, cima(F)], [F, cima(F) + 80], [L, cima(L) + 60]]);
+                for (let x = L; x < F; x += 36) { pol('#f2f2f2', [[x, cima(x)], [x + 36, cima(x + 36)], [x + 18, cima(x + 18) + 36]]); pol('#f2f2f2', [[x, cima(x) + 68], [x + 36, cima(x + 36) + 68], [x + 18, cima(x + 18) + 34]]); }
+                bola('#eee', 470, 130, 26); bola('#111', 476, 130, 13);
+            }
+            if (id === 'bussola') { const x = 500, y = 165; g.strokeStyle = '#eee'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 48, 0, 7); g.stroke(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, R = i % 2 ? 62 : 100; pol('#eee', [[x + Math.cos(a) * R, y + Math.sin(a) * R], [x + Math.cos(a + 1.57) * 13, y + Math.sin(a + 1.57) * 13], [x + Math.cos(a - 1.57) * 13, y + Math.sin(a - 1.57) * 13]]); } }
+            for (let i = 0; i < 90; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.25)'; g.fillRect(r() * 1024, r() * 512, 2 + r() * 14, 1.5); } // arranhões
+            const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+        }
+        function capUV(geo) {
+            const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, uv = new Float32Array(p.count * 2);
+            for (let i = 0; i < p.count; i += 3) {
+                for (let k = i; k < i + 3; k++) { const x = p.getX(k), y = p.getY(k), z = p.getZ(k); uv[k * 2] = (Math.atan2(z, -x) / (Math.PI * 2) + 1) % 1; uv[k * 2 + 1] = 1 - Math.acos(y / (Math.hypot(x, y, z) || 1)) / Math.PI; }
+                const us = [0, 1, 2].map(k => uv[(i + k) * 2]);
+                if (Math.max(...us) - Math.min(...us) > 0.5) us.forEach((u, k) => { if (u < 0.5) uv[(i + k) * 2] = u + 1; });
+            }
+            g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
+        }
+        function capFaixa(a0, a1, linhas, N = 36) { // tira curva: cada linha é a => [x, y, z]
+            const pos = [], idx = [], M = linhas.length;
+            for (let i = 0; i <= N; i++) linhas.forEach(f => pos.push(...f(a0 + (a1 - a0) * i / N)));
+            for (let i = 0; i < N; i++) for (let j = 0; j < M - 1; j++) { const k = i * M + j; idx.push(k, k + 1, k + M, k + M, k + 1, k + M + 1); }
+            const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+        }
+        function fazCapacete(id) {
+            const grupo = new THREE.Group(), PI = Math.PI;
+            const casco = new THREE.MeshStandardMaterial({ map: capCache[id] || (capCache[id] = capPintura(id)), roughness: 0.42, metalness: 0.1, side: THREE.DoubleSide });
+            const borracha = std(0x17181c, 0.7), vao = std(0x050506, 0.9), lente = new THREE.MeshStandardMaterial({ color: 0x07090d, roughness: 0.06, metalness: 0.85, side: THREE.DoubleSide });
+            const poe = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; grupo.add(m); return m; };
+            const arco = (r, y, z = r) => a => [Math.sin(a) * r, typeof y === 'function' ? y(a) : y, Math.cos(a) * z];
+            const tubo = (f, a0, a1, raio, mat) => poe(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 30 }, (_, i) => new THREE.Vector3(...f(a0 + (a1 - a0) * i / 29)))), 48, raio, 8), mat);
+            poe(capUV(new THREE.SphereGeometry(0.212, 40, 16, 0, PI * 2, 0, 1.22)), casco);
+            poe(capUV(new THREE.SphereGeometry(0.21, 36, 14, PI * 0.83, PI * 1.34, 1.2, 0.98)), casco);
+            poe(capUV(capFaixa(-1.3, 1.3, [arco(0.206, 0.085), arco(0.235, a => 0.074 - 0.012 * Math.abs(a), 0.262), arco(0.243, a => 0.05 - 0.012 * Math.abs(a), 0.285)])), casco); // pala
+            tubo(arco(0.243, a => 0.05 - 0.012 * Math.abs(a), 0.285), -1.3, 1.3, 0.005, borracha);
+            const nariz = a => 0.035 * Math.max(0, 1 - Math.abs(a) / 0.35), topo = arco(0.213, a => -0.058 + nariz(a), 0.232);
+            poe(capFaixa(-1.15, 1.15, [arco(0.204, 0.064, 0.222), arco(0.216, 0.012, 0.238), topo]), lente);
+            tubo(arco(0.206, 0.066, 0.225), -1.15, 1.15, 0.007, borracha); tubo(topo, -1.15, 1.15, 0.009, borracha);
+            poe(capUV(capFaixa(-1.3, 1.3, [arco(0.212, a => -0.064 + nariz(a), 0.232), arco(0.208, -0.115, 0.248), arco(0.17, a => -0.172 + 0.02 * Math.abs(a), 0.222), arco(0.12, a => -0.18 + 0.02 * Math.abs(a), 0.13)])), casco); // queixo
+            [-1, 1].forEach(s => {
+                for (let i = 0; i < 4; i++) { const a = s * (0.17 + i * 0.085); poe(new THREE.BoxGeometry(0.008, 0.05 - i * 0.006, 0.01), vao, Math.sin(a) * 0.207, -0.122, Math.cos(a) * 0.246).rotation.set(-0.3, a, 0); }
+                const tela = new THREE.Group(); tela.position.set(s * 0.14, 0.135, 0.08); tela.lookAt(s * 0.42, 0.405, 0.24); grupo.add(tela); // respiro furado
+                const base = new THREE.Mesh(new THREE.CircleGeometry(0.048, 20), vao); base.scale.x = 1.35; base.position.z = 0.006; tela.add(base);
+                for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) { const furo = new THREE.Mesh(new THREE.SphereGeometry(0.006, 6, 4), borracha); furo.position.set(i * 0.022 + (j ? 0.01 : 0), j * 0.022, 0.009); tela.add(furo); }
+                poe(new THREE.CylinderGeometry(0.052, 0.058, 0.035, 6), borracha, s * 0.208, -0.015, -0.005).rotation.z = PI / 2; // presilha lateral
+                poe(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 6), vao, s * 0.229, -0.015, -0.005).rotation.z = PI / 2;
+                poe(new THREE.BoxGeometry(0.022, 0.012, 0.08), vao, s * 0.055, 0.207, 0.01).rotation.z = -s * 0.26; // fendas do topo
+            });
+            return grupo;
+        }
+        let capFoto; const capFotos = {};
+        window.iconeCapacete = id => {
+            if (capFotos[id]) return capFotos[id];
+            if (!capFoto) {
+                const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(220, 200);
+                const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1.1, 0.1, 5); cam.position.set(0.52, 0.13, 0.76); cam.lookAt(0, 0, 0.02);
+                const sol = new THREE.DirectionalLight(0xffffff, 1.3); sol.position.set(-0.4, 1, 0.8); const contra = new THREE.DirectionalLight(0x99aaff, 0.6); contra.position.set(1, 0.2, -0.5);
+                cena.add(new THREE.AmbientLight(0xffffff, 0.75), sol, contra); capFoto = { r, cena, cam };
+            }
+            const m = fazCapacete(id); capFoto.cena.add(m); capFoto.r.render(capFoto.cena, capFoto.cam); capFoto.cena.remove(m);
+            m.traverse(o => o.geometry && o.geometry.dispose());
+            return capFotos[id] = capFoto.r.domElement.toDataURL();
+        };
+        function pbVeste(id) {
+            const k = PB.find(p => 'pb_' + p[0] === id); if (!k) return;
+            const [, , , cor, det, calca, tipo, pe, ex] = k, tem = l => ex.includes(l);
+            const blusa = pbPano(cor, det, tipo), perna = pbPano(calca, '#3f4248', tipo === 'c' ? 'c' : ''), tenisPB = std(pe, 0.6);
+            const detM = std(det, 0.7), preto = std(0x141417, 0.85), branco = std(0xf1f5f9, 0.6), bege = std(0x8a7350, 1);
+            const troca = (o, m) => { pbTroca.push([o, o.material]); o.material = m; };
+            avatar.traverse(o => { if (!o.isMesh) return;
+                if (o.material === moletom || o.material === moletomDS) troca(o, blusa);
+                else if (o.material === pantsMat) troca(o, perna);
+                else if (o.material === tenis) troca(o, tenisPB); });
+            legs.forEach(l => l.mesh.material = perna);
+            mochila.visible = false; tailMesh.visible = false;
+            urbAdd.forEach(o => { if ((o.parent === rig.head && o.material !== malha) || (o.parent === rig.chest && (o.material === moletomDS || o.material === blusa || o.material === silver))) o.visible = false; }); // chapéu, gola e zíper (a balaclava fica)
+            const grupo = pai => { const g = new THREE.Group(); pai.add(g); pbGrupos.push(g); return g; };
+            const caixa = (g, w, h, d, m, x, y, z) => pbPeca(g, new THREE.BoxGeometry(w, h, d), m, x, y, z);
+            const t = grupo(rig.chest);
+            if (tem('v')) { // colete tático com porta-carregadores
+                [0.2, -0.2].forEach(z => caixa(t, 0.34, 0.27, 0.05, preto, 0, 0.14, z));
+                [-0.105, -0.035, 0.035, 0.105].forEach(x => caixa(t, 0.062, 0.11, 0.045, preto, x, 0.08, 0.24));
+                [-0.12, 0.12].forEach(x => caixa(t, 0.055, 0.2, 0.34, preto, x, 0.33, 0));
+                caixa(t, 0.22, 0.035, 0.012, std(0x3f4248, 0.7), 0, 0.22, 0.232);
+            }
+            const estampa = (txt, tam, y) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+                g.fillStyle = '#fff'; g.font = 'bold ' + tam + 'px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 64);
+                pbPeca(t, new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }), 0, y, tem('v') ? 0.265 : 0.225); };
+            if (tem('c')) estampa('♛', 70, 0.22);
+            if (tem('2')) estampa('23', 90, 0.19);
+            if (tem('k')) estampa('☠', 50, 0.25);
+            if (tem('n')) [-0.14, 0.14].forEach(x => caixa(t, 0.015, 0.3, 0.015, new THREE.MeshBasicMaterial({ color: det }), x, 0.17, 0.235));
+            if (tem('s')) pbPeca(t, new THREE.TorusGeometry(0.14, 0.055, 8, 20), tem('k') ? pbPano('#e5e7eb', '#111', 'c') : bege, 0, 0.43, 0.02).rotation.x = Math.PI / 2;
+            [rig.armL, rig.armR].forEach(a => { // faixas nas mangas
+                if (!tem('m') && !tem('n') && !tem('2')) return;
+                const g = grupo(a.shoulder); pbPeca(g, new THREE.CylinderGeometry(0.092, 0.092, 0.035, 12), tem('c') ? branco : detM, 0, -0.12, 0); });
+            [rig.legL, rig.legR].forEach((l, i) => {
+                const g = grupo(l.knee.parent), sx = i ? 1 : -1;
+                if (tem('l') || tem('n')) caixa(g, 0.012, 0.3, 0.03, tem('n') || tem('2') ? detM : branco, sx * 0.1, -0.2, 0);
+                caixa(g, 0.04, 0.12, 0.1, perna, sx * 0.095, -0.27, 0); // bolso cargo
+                if (tem('j')) caixa(grupo(l.knee), 0.11, 0.12, 0.05, preto, 0, -0.02, 0.085);
+            });
+            let salvo = 'nenhum'; try { salvo = localStorage.getItem('jogo3d-capacete') || 'nenhum'; } catch (e) {}
+            const h = CAP.find(c => c[0] === salvo);
+            if (h && salvo !== 'nenhum') {
+                rig.head.children.forEach(o => { if (o.material === hairMat) o.visible = false; });
+                grupo(rig.head).add(fazCapacete(salvo));
+            }
+        }
         function wear(name) {
+            const pb = String(name || '').startsWith('pb_') ? name : ''; if (pb) name = 'urbano';
+            pbAtiva = !!pb; pbLimpa(); mochila.visible = true; tailMesh.visible = true;
             feminino = name === 'mulher' || name === 'astronauta'; if (feminino) qualFem = name; const escolhida = () => feminino ? qualFem : skin;
             skin = ['natal', 'social', 'urbano', 'quebra', 'peste', 'esqueleto', 'coelho', 'mergulhador', 'entregador', 'exercito', 'jacare', 'tubarao'].includes(name) ? name : 'padrao';
             const peste = skin === 'peste';
@@ -13766,9 +13925,10 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             tbAdd.forEach(o => o.visible = tubarao);
             if (entrega) { casaco.side = THREE.DoubleSide; tailMesh.material = casaco; }
             legs.forEach(l => l.mesh.material = tubarao ? tbAzul : jacare ? jcVerde : exercito ? farda : skin === 'quebra' ? qCalca : xmas ? wrapRed : soc ? pano : coelho ? pano2 : panoPadrao);
-            cards.forEach(c => c.classList.toggle('on', c.dataset.s === escolhida()));
-            minhaSkin = escolhida();
-            try { localStorage.setItem('jogo3d-skin', escolhida()); } catch (e) {}
+            pbVeste(pb);
+            cards.forEach(c => c.classList.toggle('on', c.dataset.s === (pb || escolhida())));
+            minhaSkin = pb || escolhida();
+            try { localStorage.setItem(pb ? 'jogo3d-pbskin' : 'jogo3d-skin', minhaSkin); } catch (e) {}
         }
 
         // --- OMBRO SEM DIVISÓRIA: um pano só do torso até o braço, que dobra junto ---
@@ -13877,7 +14037,8 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             requestAnimationFrame(tick);
             rastroNeve();
             const urb = skin === 'urbano';
-            tailMesh.visible = (skin === 'entregador' || skin === 'social' || skin === 'quebra' || urb) && avatar.visible;
+            const capuz = urb && !pbAtiva; // capuz e barra da jaqueta só na skin urbana
+            tailMesh.visible = (skin === 'entregador' || skin === 'social' || skin === 'quebra' || capuz) && avatar.visible;
             if (skin === 'social' || skin === 'quebra' || urb) coatMesh.visible = false;
             if (skin === 'exercito' || skin === 'jacare' || skin === 'tubarao') { coatMesh.visible = false; scarfMeshes.forEach(m => m.visible = false); }
             if (skin === 'quebra') scarfMeshes.forEach(m => m.visible = false);
@@ -13885,9 +14046,9 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             const peste = skin === 'peste';
             if (peste) { coatMesh.visible = false; scarfMeshes.forEach(m => m.visible = false); }
             PE.soltos.forEach(m => m.visible = peste && avatar.visible);
-            hood.visible = barra.visible = urb && avatar.visible;
-            fios.concat(trava).forEach(m => m.visible = urb && avatar.visible);
-            pontas.forEach(c => c.segs.concat(c.bico).forEach(m => m.visible = urb && avatar.visible));
+            hood.visible = capuz && avatar.visible; barra.visible = urb && avatar.visible; // barra = pescoço da balaclava
+            fios.concat(trava).forEach(m => m.visible = capuz && avatar.visible);
+            pontas.forEach(c => c.segs.concat(c.bico).forEach(m => m.visible = capuz && avatar.visible));
             legs.forEach(l => { l.mesh.visible = avatar.visible && !peste && skin !== 'mergulhador' && skin !== 'entregador'; l.puffs.forEach(m => m.visible = avatar.visible && skin === 'natal'); });
             elos.forEach(m => m.visible = skin === 'social' && avatar.visible);
             near = false;
@@ -14838,7 +14999,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
         }
 
         const oldRevive = revive; // renascer mostra cachecol e capa de novo
-        revive = () => { oldRevive(); wear(feminino ? qualFem : skin); };
+        revive = () => { oldRevive(); wear(minhaSkin); };
         let saved; try { saved = localStorage.getItem('jogo3d-skin'); } catch (e) {}
         wear(saved);
     })();
@@ -16602,5 +16763,36 @@ body.com-itens #ammo { margin-bottom:32px; }
 })();
 </script>
 <style>body.paint #wsel, body.paint #btn-weapon, body.paint #btn-armas, body.paint #btn-maos, body.paint #btn-cover, body.paint #btn-sky { display: none !important; }</style>
+<style>
+#capacetes{display:none;position:fixed;inset:0;z-index:80;overflow-y:auto;background:#17171c;color:#fff;font-family:Arial;padding:14px}
+#capacetes h2{margin:0 0 12px;font:italic 900 28px Arial}
+#capacetes .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+#capacetes button{background:#24242b;color:#fff;border:2px solid #3f3f48;border-radius:8px;padding:8px;font-weight:bold}
+#capacetes button.on{border-color:#ef4444}
+#capacetes canvas{display:block;margin:auto}
+</style>
+<div id="capacetes"><button type="button" onclick="this.parentNode.style.display='none'">‹ Voltar</button><h2>Capacetes</h2><div class="grade"></div></div>
+<script>
+window.abreCapacetes = () => {
+    const tela = document.getElementById('capacetes'), grade = tela.querySelector('.grade');
+    let usado = 'nenhum'; try { usado = localStorage.getItem('jogo3d-capacete') || 'nenhum'; } catch (e) {}
+    grade.replaceChildren(...[...document.querySelectorAll('#shop .hcard')].map(o => {
+        const id = o.dataset.h, b = document.createElement('button'), c = document.createElement(id === 'nenhum' ? 'div' : 'img');
+        b.type = 'button'; b.className = id === usado ? 'on' : '';
+        c.style.cssText = 'display:block;width:100%;aspect-ratio:1.1';
+        if (id !== 'nenhum') c.src = window.iconeCapacete(id);
+        const preco = Prog.preco(o), t = document.createElement('div');
+        t.textContent = o.firstChild.textContent + ' · ' + (preco ? '🪙 ' + preco : id === usado ? '✔ Equipado' : 'Equipar');
+        b.append(c, t);
+        b.onclick = () => {
+            if (Prog.preco(o) && !Prog.compra(o)) return;
+            try { localStorage.setItem('jogo3d-capacete', id); } catch (e) {}
+            document.querySelector('#shop .card.on')?.click(); window.abreCapacetes();
+        };
+        return b;
+    }));
+    tela.style.display = 'block';
+};
+</script>
 </body>
 </html>
