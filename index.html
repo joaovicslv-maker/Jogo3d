@@ -387,7 +387,7 @@ const Prog = (() => {
     function paraNumeros() {
         let x = 1n;
         const poe = (v, bits) => { x = (x << BigInt(bits)) | BigInt(v); };
-        const itens = Object.keys(PRECOS).filter(i => i !== 's:coelho' && i !== 's:mergulhador' && i !== 's:entregador' && i !== 's:exercito' && i !== 's:jacare' && i !== 's:tubarao');
+        const itens = Object.keys(PRECOS).filter(i => i !== 's:coelho' && i !== 's:mergulhador' && i !== 's:entregador' && i !== 's:exercito' && i !== 's:jacare' && i !== 's:tubarao' && !i.startsWith('b:'));
         const mais = (ini.tem.includes('s:coelho') ? 1 : 0) + (ini.tem.includes('s:mergulhador') ? 2 : 0) + (ini.tem.includes('s:entregador') ? 4 : 0) + (ini.tem.includes('c:lend') ? 8 : 0) + (ini.tem.includes('s:tubarao') ? 16 : 0);
         if (mais) poe(mais, mais > 7 ? 5 : mais > 3 ? 3 : 2); // bit extra: códigos antigos continuam valendo
         SKINS.forEach(([k, l]) => poe(Math.max(0, l.indexOf(localStorage.getItem(k))), l.length > 2 ? 3 : 1));
@@ -403,7 +403,7 @@ const Prog = (() => {
         const tira = bits => { const v = Number(x & ((1n << BigInt(bits)) - 1n)); x >>= BigInt(bits); return v; };
         const prog = {}, dados = {};
         [...CAMPOS].reverse().forEach(k => { const t = tira(6); prog[k] = t ? tira(t) : 0; });
-        prog.tem = Object.keys(PRECOS).filter(i => i !== 's:coelho' && i !== 's:mergulhador' && i !== 's:entregador' && i !== 's:exercito' && i !== 's:jacare' && i !== 's:tubarao').reverse().filter(() => tira(1));
+        prog.tem = Object.keys(PRECOS).filter(i => i !== 's:coelho' && i !== 's:mergulhador' && i !== 's:entregador' && i !== 's:exercito' && i !== 's:jacare' && i !== 's:tubarao' && !i.startsWith('b:')).reverse().filter(() => tira(1));
         [...SKINS].reverse().forEach(([k, l]) => dados[k] = l[tira(l.length > 2 ? 3 : 1)] || 'padrao');
         if (x > 1n) { // 3 = código antigo só com o coelho; 4 a 7 = dois bits
             const mais = x === 3n ? 1 : Number(x & (x < 8n ? 3n : x < 16n ? 7n : 31n));
@@ -468,6 +468,12 @@ const Prog = (() => {
                 resgate.blur();
                 if (!d.tem.includes('c:lend')) d.tem.push('c:lend');
                 salva(); ui(); return fala('Skins lendárias liberadas!');
+            }
+            if (resgate.value.trim().toLowerCase() === 'paintnat02') {
+                resgate.blur();
+                const tintas = Object.keys(PRECOS).filter(k => k.startsWith('b:') && !d.tem.includes(k));
+                tintas.forEach(k => d.tem.push(k));
+                salva(); ui(); return fala(tintas.length ? 'Skins de paintball liberadas!' : 'Você já tem todas as skins de paintball.');
             }
             if (resgate.value.trim().toLowerCase() !== 'nat030226') return fala('Código inválido.');
             const novas = Object.keys(PRECOS).filter(k => !k.startsWith('w:') && !LEND.includes(k) && !d.tem.includes(k)); // só skins, armas não
@@ -539,7 +545,8 @@ const Prog = (() => {
     }
     const PRECOS = { 'w:pistola': 300, 'w:sub': 900, 'w:doze': 1500, 'w:kar': 2200, 'w:fal': 1900, 'w:facao': 500, 'w:machado': 800,
         's:natal': 800, 's:social': 1000, 's:urbano': 1200, 's:quebra': 1500, 's:mulher': 1500, 's:peste': 2500, 's:esqueleto': 3000, 's:coelho': 2000, 's:mergulhador': 2000, 's:entregador': 2000, 's:exercito': 4000, 's:jacare': 1, 's:tubarao': 4000,
-        'g:natal': 600, 'p:foguete': 700, 'd:bengala': 700, 'f:canhao': 900, 'k:caveira': 3000 };
+        'g:natal': 600, 'p:foguete': 700, 'd:bengala': 700, 'f:canhao': 900, 'k:caveira': 3000,
+        'b:sombria': 300, 'b:branca': 300, 'b:vermelha': 500, 'b:azul': 500, 'b:roxo': 500, 'b:toxica': 800, 'b:real': 1200, 'b:amor': 800, 'b:ciano': 500, 'b:exercito': 700, 'b:graffiti': 800, 'b:demoniaca': 1500 };
     const chave = o => Object.entries(o.dataset)[0]?.join(':');
     const LEND = ['s:coelho', 's:mergulhador', 's:esqueleto', 's:jacare'];
     const rotulo = c => c === '🔒' ? '🔒 Código' : `🪙 ${c}`;
@@ -2019,7 +2026,110 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             for (let i = 0; i < 10; i++) p(bolaG, tintaB[i % 3], (i % 2 - 0.5) * 0.022, -0.078 + i * 0.015, ((i >> 1) % 2 - 0.5) * 0.022, 0, podTinta);
             for (let i = 0; i < 5; i++) { const b = p(bolaG, tintaB[i % 3], 0, 0.3, 0.015); b.visible = false; bolasCaindo.push(b); }
             podTinta.scale.setScalar(1.25); podTinta.visible = false; marcador.add(podTinta);
+            marcador.userData.prata = prata; // peças que mudam de cor com a skin
         }
+        // --- SKINS DO MARCADOR: cor das peças + desenho nas laterais ---
+        const SKINS_TINTA = { sombria: [0x8a8f96, 'riscos'], branca: [0xf1f3f5, 'riscos'], vermelha: [0xe8121c, 'riscos'], azul: [0x0a63ff, 'riscos'],
+            roxo: [0x9d12e8, 'chamas'], toxica: [0x72f014, 'gosma'], real: [0xf2b51d, 'coroa'], amor: [0xff2fae, 'coracao'],
+            ciano: [0x14d2f5, 'riscos'], exercito: [0x7d8438, 'camuflado'], graffiti: [0xb21cf0, 'graffiti'], demoniaca: [0xe50914, 'demonio'] };
+        const pecasPrata = []; marcador.traverse(o => { if (o.isMesh && o.material === marcador.userData.prata) pecasPrata.push(o); });
+        const feitas = {}, adesivos = [];
+        let skinTinta = 'padrao';
+        // pintura como na referência: corpo preto, cor sólida na base do cano, poucos traços e um emblema só
+        function desenhoTinta(cor, tipo, parte) {
+            const [W, H] = { lado: [1024, 204], cano: [512, 512], punho: [128, 384] }[parte];
+            const c = document.createElement('canvas'); c.width = W; c.height = H;
+            const g = c.getContext('2d');
+            const tom = k => '#' + new THREE.Color(cor).lerp(new THREE.Color(k < 0 ? 0x000000 : 0xffffff), Math.abs(k)).getHexString();
+            let n = tipo.length * 53 + parte.length * 7; const al = () => (n = (n * 137 + 41) % 9973) / 9973; // sempre o mesmo desenho
+            const PRETO = '#0c0c0e';
+            // pincelada: afina nas pontas e tem a borda irregular
+            const traco = (x0, y0, cx, cy, x1, y1, w, t) => {
+                const a = [], b = [];
+                for (let i = 0; i <= 40; i++) {
+                    const u = i / 40, v = 1 - u, x = v * v * x0 + 2 * v * u * cx + u * u * x1, y = v * v * y0 + 2 * v * u * cy + u * u * y1;
+                    const dx = v * (cx - x0) + u * (x1 - cx), dy = v * (cy - y0) + u * (y1 - cy), m = Math.hypot(dx, dy) || 1;
+                    const e = w / 2 * Math.pow(Math.sin(Math.PI * u), .7) * (.8 + al() * .4);
+                    a.push([x - dy / m * e, y + dx / m * e]); b.unshift([x + dy / m * e, y - dx / m * e]);
+                }
+                g.fillStyle = t; g.beginPath(); a.concat(b).forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill();
+            };
+            const bola = (x, y, r, t) => { g.fillStyle = t; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+            const spray = (x, y, raio, q, t) => { for (let i = 0; i < q; i++) { const a = al() * 6.283, d = Math.pow(al(), 1.6) * raio; bola(x + Math.cos(a) * d * 1.6, y + Math.sin(a) * d * .7, .8 + Math.pow(al(), 4) * 7, t); } };
+            const gota = (x, y, comp, w, t) => { g.fillStyle = t; g.beginPath(); g.moveTo(x - w, y); g.bezierCurveTo(x - w * .3, y + w, x - w * .35, y + comp * .7, x - w * .55, y + comp); g.arc(x, y + comp, w * .55, Math.PI, 0, true); g.bezierCurveTo(x + w * .35, y + comp * .7, x + w * .3, y + w, x + w, y); g.fill(); };
+
+            if (parte === 'cano') { // pintura que dá a volta no cano: x = em volta, y = da ponta (0) até o corpo
+                g.fillStyle = tom(0); g.fillRect(0, 0, W, H);
+                const luz = g.createLinearGradient(0, 0, 0, H); luz.addColorStop(0, 'rgba(255,255,255,.16)'); luz.addColorStop(.45, 'rgba(255,255,255,0)'); luz.addColorStop(1, 'rgba(0,0,0,.28)');
+                g.fillStyle = luz; g.fillRect(0, 0, W, H);
+                for (let x = 0; x < W; x += W / 2) { // um desenho de cada lado
+                    if (tipo === 'riscos') { traco(x + 40, H, x + 110, H * .7, x + 190, H * .28, 34, PRETO); traco(x + 110, H, x + 165, H * .8, x + 225, H * .48, 14, PRETO); }
+                    if (tipo === 'chamas') { traco(x + 30, H * 1.05, x + 190, H * .7, x + 80, H * .2, 56, PRETO); traco(x + 110, H * 1.05, x + 250, H * .8, x + 190, H * .42, 36, PRETO); traco(x + 85, H * .62, x + 20, H * .5, x + 55, H * .34, 20, PRETO); }
+                    if (tipo === 'gosma') { g.fillStyle = PRETO; g.beginPath(); g.moveTo(x, H); g.lineTo(x, H * .72); g.bezierCurveTo(x + 70, H * .5, x + 120, H * .86, x + 180, H * .62); g.bezierCurveTo(x + 215, H * .5, x + 240, H * .7, x + 256, H * .72); g.lineTo(x + 256, H); g.fill(); [[55, .5, 9], [150, .42, 14], [215, .38, 6]].forEach(([a, y, r]) => bola(x + a, H * y, r, PRETO)); }
+                    if (tipo === 'coroa' || tipo === 'coracao') { traco(x + 60, H * .95, x + 120, H * .65, x + 200, H * .3, 10, 'rgba(255,255,255,.55)'); }
+                    if (tipo === 'camuflado') ['#2b3014', '#14170a', '#a5a46c'].forEach((t, k) => { for (let i = 0; i < 4 - k; i++) { const px = x + 30 + al() * 190, py = al() * H; traco(px - 55, py, px, py - 40 + al() * 80, px + 55, py + al() * 30, 40 + al() * 34, t); } });
+                    if (tipo === 'graffiti' || tipo === 'demonio') { traco(x - 10, H, x + 120, H * .9, x + 190, H * .45, 90, PRETO); spray(x + 150, H * .55, 110, 90, PRETO); traco(x + 120, H, x + 175, H * .75, x + 160, H * .5, 22, PRETO); }
+                }
+                for (let i = 0; i < 90; i++) { const x = al() * W, y = al() < .6 ? H - al() * al() * 90 : al() * al() * 70; g.strokeStyle = al() < .5 ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.35)'; g.lineWidth = .6 + al(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + al() * 14 - 7, y + al() * 6 - 3); g.stroke(); } // desgaste
+            }
+            if (parte === 'lado') { // corpo: frente à esquerda, traseira (emblema) à direita
+                const cheio = tom(0);
+                if (tipo === 'riscos') { traco(30, 190, 140, 130, 300, 25, 30, cheio); traco(130, 185, 210, 140, 320, 80, 11, cheio); spray(250, 110, 60, 14, cheio); traco(720, 170, 790, 120, 900, 50, 9, cheio); }
+                if (tipo === 'chamas') { traco(0, 150, 170, 40, 440, 105, 46, cheio); traco(0, 95, 120, 20, 290, 40, 26, cheio); traco(60, 175, 230, 130, 340, 170, 18, cheio); traco(980, 175, 880, 160, 700, 100, 52, cheio); traco(930, 140, 900, 60, 770, 30, 30, cheio); traco(860, 120, 790, 95, 800, 40, 16, cheio); }
+                if (tipo === 'gosma') { traco(0, 24, 190, 62, 420, 14, 44, cheio); [[50, 80, 15], [110, 135, 11], [175, 62, 9], [250, 95, 13]].forEach(([x, l, w]) => gota(x, 30, l, w, cheio)); spray(820, 90, 90, 22, cheio); }
+                if (tipo === 'coroa') {
+                    traco(40, 185, 150, 130, 300, 40, 12, cheio);
+                    const ouro = g.createLinearGradient(0, 45, 0, 165); ouro.addColorStop(0, tom(.65)); ouro.addColorStop(.5, cheio); ouro.addColorStop(1, tom(-.3));
+                    g.fillStyle = ouro; g.beginPath(); [[790, 140], [772, 68], [814, 100], [845, 48], [876, 100], [918, 68], [900, 140]].forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.fill(); g.fillRect(792, 150, 106, 14); [[772, 60], [845, 38], [918, 60]].forEach(([x, y]) => bola(x, y, 9, ouro));
+                }
+                if (tipo === 'coracao') { g.fillStyle = cheio; g.beginPath(); g.moveTo(845, 168); g.bezierCurveTo(730, 105, 775, 25, 845, 68); g.bezierCurveTo(915, 25, 960, 105, 845, 168); g.fill(); traco(795, 92, 798, 68, 826, 62, 9, 'rgba(255,255,255,.75)'); bola(935, 55, 11, cheio); spray(780, 130, 45, 9, cheio); }
+                if (tipo === 'camuflado') ['#565d2a', '#2b3014', '#a5a46c'].forEach((t, k) => { for (let i = 0; i < 7 - k * 2; i++) { const x = 60 + al() * 880, y = 30 + al() * 150; traco(x - 70, y, x, y - 45 + al() * 90, x + 70, y + al() * 30 - 15, 34 + al() * 34, t); } });
+                if (tipo === 'graffiti' || tipo === 'demonio') {
+                    traco(0, 120, 120, 70, 330, 130, 34, cheio); spray(150, 110, 120, 55, cheio); gota(130, 112, 52, 7, cheio);
+                    if (tipo === 'demonio') spray(845, 105, 105, 60, tom(-.35));
+                    traco(778, 38, 850, 96, 918, 176, 34, cheio); traco(915, 34, 838, 112, 780, 170, 28, cheio);
+                    if (tipo === 'demonio') { spray(845, 105, 70, 25, cheio); gota(905, 160, 34, 6, cheio); }
+                }
+            }
+            if (parte === 'punho') {
+                if (tipo === 'gosma') for (let y = 40; y < 340; y += 38) for (let x = (y / 38 % 2) * 26 + 12; x < W; x += 52) { g.fillStyle = tom(0); g.beginPath(); g.ellipse(x + al() * 8, y + al() * 8, 16, 19, .5, 0, 7); g.fill(); }
+                else if (tipo === 'camuflado') ['#565d2a', '#a5a46c'].forEach(t => { for (let i = 0; i < 4; i++) { const y = 40 + al() * 300; traco(0, y, 64, y - 50 + al() * 100, W, y + al() * 40, 34, t); } });
+                else { traco(70, 30, 40, 160, 72, 330, 13, tom(0)); spray(64, 270, 30, 12, tom(0)); }
+            }
+            const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t;
+        }
+        // pintura do cano vai na própria peça; no corpo e nos punhos, só a tinta por cima do preto
+        const baseCano = pecasPrata.find(o => o.geometry.parameters && o.geometry.parameters.radiusBottom === 0.027);
+        const adesivo = (geo, parte) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.35, transparent: true, depthWrite: false })); m.userData.parte = parte; m.visible = false; marcador.add(m); adesivos.push(m); return m; };
+        [-1, 1].forEach(lado => {
+            [[0.2, 0.04, 0.04, 0.035, 0.0334, 'lado'], [0.036, 0.11, -0.058, -0.045, 0.0215, 'punho'], [0.036, 0.11, -0.058, 0.17, 0.0215, 'punho']].forEach(([comp, alt, y, z, x, parte]) => {
+                const m = adesivo(new THREE.PlaneGeometry(comp, alt), parte);
+                m.position.set(x * lado, y, z); m.rotation.y = lado * Math.PI / 2;
+                if (z === -0.045) m.rotation.x = 0.28; // mesma inclinação do punho de trás
+                if (parte === 'lado' && lado < 0) m.scale.x = -1; // emblema na traseira dos dois lados
+            });
+        });
+        function pintaMarcador(nome) {
+            const skin = SKINS_TINTA[nome];
+            if (skin && !feitas[nome]) {
+                const [cor, tipo] = skin, desenhos = {};
+                ['lado', 'cano', 'punho'].forEach(p => desenhos[p] = desenhoTinta(cor, tipo, p));
+                feitas[nome] = { peca: new THREE.MeshStandardMaterial({ color: cor, roughness: 0.28, metalness: 0.55, emissive: cor, emissiveIntensity: 0.08 }),
+                    cano: new THREE.MeshStandardMaterial({ map: desenhos.cano, roughness: 0.28, metalness: 0.35, emissive: 0xffffff, emissiveMap: desenhos.cano, emissiveIntensity: 0.1 }), desenhos };
+            }
+            pecasPrata.forEach(o => o.material = !skin ? marcador.userData.prata : o === baseCano ? feitas[nome].cano : feitas[nome].peca);
+            adesivos.forEach(a => { a.visible = !!skin; if (skin) { a.material.map = feitas[nome].desenhos[a.userData.parte]; a.material.needsUpdate = true; } });
+        }
+        function vestirTinta(nome) {
+            skinTinta = SKINS_TINTA[nome] ? nome : 'padrao'; pintaMarcador(skinTinta);
+            document.querySelectorAll('#shop .bcard').forEach(c => c.classList.toggle('on', c.dataset.b === skinTinta));
+            try { localStorage.setItem('jogo3d-paintskin', skinTinta); } catch (e) {}
+        }
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('#shop .bcard').forEach(c => c.addEventListener('click', () => vestirTinta(c.dataset.b)));
+            let salvo; try { salvo = localStorage.getItem('jogo3d-paintskin'); } catch (e) {}
+            vestirTinta(salvo);
+        });
         const POD = 50, pods = [POD, POD, POD, POD]; // bolinhas em cada tubo
         let podUso = 0, podSobra = false;
         const cinto = pods.map((_, i) => { // presos atrás, na cintura
@@ -11079,9 +11189,23 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                 else ang -= dx; // a câmera e o cenário dão a volta: parece que o personagem gira
             });
             ['pointerup', 'pointercancel'].forEach(n => el.addEventListener(n, () => dedo = null));
+            const invPaint = () => secao === 'inv' && modo === 3;
+            let previaTinta = null;
             function mostraArma() {
                 if (modelo) giro.remove(modelo);
-                modelo = null; karVit.visible = arma === 4;
+                const pb = modo === 3; // loja e inventário: só o marcador
+                modelo = null; karVit.visible = !pb && arma === 4;
+                if (pb) { // inventário no paintball: só o marcador girando
+                    modelo = new THREE.Group();
+                    pintaMarcador(previaTinta || skinTinta);
+                    const c = marcador.clone(); c.visible = true;
+                    pintaMarcador(skinTinta);
+                    c.children.slice().forEach(x => { if (!x.visible) c.remove(x); }); // sem tubo de recarga e bolinhas soltas
+                    c.traverse(x => x.layers.set(0)); modelo.add(c);
+                    giro.add(modelo); modelo.updateMatrixWorld(true);
+                    modelo.position.sub(giro.worldToLocal(new THREE.Box3().setFromObject(modelo).getCenter(new THREE.Vector3())));
+                    return;
+                }
                 if (arma === 4) return;
                 modelo = new THREE.Group();
                 armas[arma][3]().forEach(o => { const c = o.clone(); c.visible = !(o === gunStock && document.querySelector('#shop .dcard.on[data-d="bengala"]')); c.traverse(x => x.layers.set(0)); modelo.add(c); });
@@ -11146,7 +11270,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             }
             function abre(t) {
                 if (tela === 'personagem' && t !== 'personagem' && equipada && skinAtual() !== equipada) equipada.click(); // só vale a equipada
-                tela = t;
+                tela = t; previaTinta = null;
                 // fora da tela de personagem só aparece skin comprada
                 if (t !== 'personagem' && skinAtual() && Prog.preco(skinAtual())) document.querySelector('#shop .card[data-s="padrao"]')?.click();
                 if (comPersonagem()) { mostrarTudo(); desenhar = false; for (let i = 0; i < 40; i++) animate(); } // monta a pose e o pano
@@ -11171,7 +11295,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     if (secao !== 'inv') topo = [botao('Armas', secao === 'armas', () => vai('armas', 'armas')), botao('Skins', secao === 'skins', () => vai('skins', 'personagem'))];
                     if (secao !== 'armas') topo.push(botao('Personagem', tela === 'personagem', () => vai(secao, 'personagem'), 'sub '), botao('De arma', tela === 'armas', () => vai(secao, 'armas'), 'sub '));
                 }
-                if (secao === 'inv' && (tela === 'armas' || tela === 'personagem')) topo.push(botao('🎒 Mochila', false, () => window.abreMochila(), 'sub '));
+                if (secao === 'inv' && !invPaint() && (tela === 'armas' || tela === 'personagem')) topo.push(botao('🎒 Mochila', false, () => window.abreMochila(), 'sub '));
                 $('#lb-secao').replaceChildren(...topo);
                 el.classList.toggle('inicio', tela === 'inicio'); el.classList.toggle('modos', tela === 'modos');
                 el.classList.toggle('vitrine', tela === 'armas' || tela === 'mochila'); // loja de armas organizada em grade
@@ -11179,6 +11303,14 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     abas = [menuBtn('play', 'JOGAR', jogar, 'mn jogar'), menuBtn('', 'MODO: ' + modos[modo] + '  ▸', () => abre('modos'), 'mn modo'),
                         menuBtn('loja', 'LOJA', () => vai('armas', 'armas'), 'mn'), menuBtn('mochila', 'INVENTÁRIO', () => vai('inv', 'personagem'), 'mn'), menuBtn('mochila', 'MINHAS ARMAS', () => abre('mochila'), 'mn'),
                         menuBtn('config', 'CONFIGURAÇÕES', () => abre('config'), 'mn')];
+                } else if (tela === 'armas' && modo === 3) { // nada das armas dos zumbis aqui
+                    abas = [botao('Marcador de paintball', true, () => {})];
+                    if (secao === 'inv') itens = daLoja('bcard');
+                    else {
+                        itens = [...document.querySelectorAll('#shop .bcard')].filter(o => Prog.preco(o)).map(o => // toque: vê na arma; de novo: compra
+                            botao(`${o.firstChild.textContent} 🪙 ${Prog.preco(o)}`, previaTinta === o.dataset.b, () => { previaTinta = o.dataset.b; Prog.compra(o); menu(); mostraArma(); }));
+                        if (!itens.length) itens = [botao('✔ Skins do marcador compradas', true, () => {})];
+                    }
                 } else if (tela === 'armas') {
                     abas = armas.map((a, i) => botao(a[0], i === arma, () => { arma = i; abre('armas'); }));
                     itens = secao === 'armas' ? [] : daLoja(armas[arma][1]);
@@ -11189,6 +11321,8 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                         itens.unshift(botao(c ? `COMPRAR ARMA 🪙 ${c}` : '✔ ARMA COMPRADA', !c, () => { if (c && Prog.compra(Prog.arma(k))) { const l = lerSlots(), p = k === 'pistola' ? 2 : [0, 1].find(i => !l[i]); if (p !== undefined) { l[p] = k; salvaSlots(l); } click(900, 0.7); menu(); } }));
                         if (!c) itens.splice(1, 0, botao('🎒 COLOCAR NO INVENTÁRIO', false, () => abre('mochila')));
                     }
+                } else if (tela === 'mochila' && modo === 3) { // paintball: só o marcador
+                    itens = [botao('MARCADOR DE PAINTBALL ✔', true, () => {})];
                 } else if (tela === 'mochila') { // toque no slot e depois na arma
                     const NOME = { sub: 'SUB', pistola: 'PISTOLA', doze: 'DOZE', kar: 'KAR98K', fal: 'FAL' }, l = lerSlots();
                     abas = l.map((k, i) => botao(`${['GRANDE 1', 'GRANDE 2', 'PEQUENA'][i]}: ${NOME[k] || 'vazio'}`, i === slotSel, () => { slotSel = i; menu(); }));
@@ -11461,6 +11595,20 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
     <b>FAL</b>
     <div><button class="falcard" type="button" data-l="padrao">Padrão<br><small>Grátis</small></button>
     <button class="falcard" type="button" data-l="arpao">Lança-Arpão 🔱<br><small>Grátis</small></button></div>
+    <b>Paintball</b>
+    <div><button class="bcard" type="button" data-b="padrao">Padrão<br><small>Grátis</small></button>
+    <button class="bcard" type="button" data-b="sombria">Sombria<br><small>🪙 300</small></button>
+    <button class="bcard" type="button" data-b="branca">Branca<br><small>🪙 300</small></button>
+    <button class="bcard" type="button" data-b="vermelha">Vermelha<br><small>🪙 500</small></button>
+    <button class="bcard" type="button" data-b="azul">Azul<br><small>🪙 500</small></button>
+    <button class="bcard" type="button" data-b="roxo">Roxo<br><small>🪙 500</small></button>
+    <button class="bcard" type="button" data-b="toxica">Tóxica<br><small>🪙 800</small></button>
+    <button class="bcard" type="button" data-b="real">Real 👑<br><small>🪙 1200</small></button>
+    <button class="bcard" type="button" data-b="amor">Amor 💗<br><small>🪙 800</small></button>
+    <button class="bcard" type="button" data-b="ciano">Ciano<br><small>🪙 500</small></button>
+    <button class="bcard" type="button" data-b="exercito">Exército<br><small>🪙 700</small></button>
+    <button class="bcard" type="button" data-b="graffiti">Graffiti<br><small>🪙 800</small></button>
+    <button class="bcard" type="button" data-b="demoniaca">Demoníaca 💀<br><small>🪙 1500</small></button></div>
     <button id="shop-close" type="button">Fechar</button>
 </div>
 <script>
