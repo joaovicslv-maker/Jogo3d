@@ -253,7 +253,9 @@ const Prog = (() => {
     const MAX = 100, precisa = n => 100 + (n - 1) * 100;
     const PATENTES = [[1,'Recruta'],[5,'Soldado'],[10,'Cabo'],[18,'Sargento'],[26,'Subtenente'],[34,'Tenente'],[44,'Capitão'],[54,'Major'],[64,'Tenente-Coronel'],[74,'Coronel'],[84,'General'],[95,'Marechal'],[100,'Lenda']];
     const RANKS = [[0,'Bronze','#d08a55'],[300,'Prata','#cfd8e3'],[800,'Ouro','#facc15'],[1600,'Platina','#5eead4'],[2800,'Diamante','#60a5fa'],[4500,'Mestre','#c084fc'],[7000,'Apocalipse','#f87171']];
-    let d = { n: 1, xp: 0, pr: 0, k: 0, hs: 0, v: 0, der: 0, m: 0, tem: [] };
+    let K = 'pr'; // 'prp' = rank só do paintball
+    try { if (localStorage.getItem('jogo3d-modo') === '3') K = 'prp'; } catch (e) {}
+    let d = { n: 1, xp: 0, pr: 0, prp: 0, k: 0, hs: 0, v: 0, der: 0, m: 0, tem: [] };
     try { d = Object.assign(d, JSON.parse(localStorage.getItem('jogo3d-progresso'))); } catch (e) {}
     const salva = () => { try { localStorage.setItem('jogo3d-progresso', JSON.stringify(ini)); } catch (e) {} };
     // emblemas animados dos ranks (0 = Bronze ... 6 = Apocalipse)
@@ -290,7 +292,7 @@ const Prog = (() => {
     estiloEmb.textContent = '*{-webkit-tap-highlight-color:transparent}#lb-perfil,#lb-perfil *{-webkit-user-select:none;user-select:none;outline:none}.emblema{animation:embf 3s ease-in-out infinite;will-change:transform}@keyframes embf{50%{transform:translateY(-4px) scale(1.04)}}';
     document.head.appendChild(estiloEmb);
     const patente = () => PATENTES.filter(p => d.n >= p[0]).pop()[1];
-    const rank = () => rankDe(d.pr);
+    const rank = () => rankDe(d[K]);
     if (!d.loja) { // loja de armas: todo mundo recomeça sem arma e sem skin (nível, rank e moedas ficam)
         d.loja = 1; d.tem = []; d.m = Math.max(d.m || 0, 300);
         try {
@@ -417,7 +419,7 @@ const Prog = (() => {
         return dados;
     }
     function perfil() {
-        const r = rank(), prox = PATENTES.find(p => p[0] > d.n), pr = RANKS.find(x => x[0] > d.pr), max = d.n >= MAX;
+        const r = rank(), prox = PATENTES.find(p => p[0] > d.n), pr = RANKS.find(x => x[0] > d[K]), max = d.n >= MAX;
         const linhas = a => '<table>' + a.map(l => `<tr style="${l[2] || ''}"><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('') + '</table>';
         const barra = (rot, val, pct, cor) => `<div class="pf-b"><span>${rot}</span><span>${val}</span><i><u style="width:${Math.min(100, pct)}%;background:${cor}"></u></i></div>`;
         const campoCss = 'class="pf-in" autocomplete="off"';
@@ -432,12 +434,12 @@ const Prog = (() => {
             '#prog-tela.perfil .pf-in{width:100%;box-sizing:border-box;font:bold 16px Arial;padding:9px;background:#0b0b0d;color:#fff;border:1px solid #66666c;user-select:text;-webkit-user-select:text;touch-action:auto}' +
             '#prog-tela.perfil button:not([aria-label]){margin:6px 6px 0 0;padding:8px 20px;border-radius:2px;font:italic 700 17px "Barlow Condensed",Arial;background:linear-gradient(180deg,#45454a,#232326);color:#fff;box-shadow:inset 0 0 0 2px #77777d}</style>';
         const cartao = (nome, sub, extra = '', cls = '', cor = '') => `<div class="pf-c ${cls}" style="${cor && 'color:' + cor}">${extra}<b>${nome}</b><small>${sub}</small></div>`;
-        const tela = painel(css + `<div class="pf-topo">${emblema(r[3])}<div><b id="pf-nome"></b><div>Nível ${d.n} | ${patente()}</div><div style="color:${r[2]}">${r[1]}, ${d.pr} PR</div></div></div>` +
+        const tela = painel(css + `<div class="pf-topo">${emblema(r[3])}<div><b id="pf-nome"></b><div>Nível ${d.n} | ${patente()}</div><div style="color:${r[2]}">${r[1]}, ${d[K]} PR</div></div></div>` +
             barra(max ? 'Nível máximo' : 'Próximo nível', max ? '' : `${d.xp} / ${precisa(d.n)} XP`, max ? 100 : d.xp / precisa(d.n) * 100, '#f59e0b') +
-            barra(pr ? `Próximo rank: ${pr[1]}` : 'Rank máximo', pr ? `faltam ${pr[0] - d.pr} PR` : '', pr ? (d.pr - r[0]) / (pr[0] - r[0]) * 100 : 100, r[2]) +
+            barra(pr ? `Próximo rank: ${pr[1]}` : 'Rank máximo', pr ? `faltam ${pr[0] - d[K]} PR` : '', pr ? (d[K] - r[0]) / (pr[0] - r[0]) * 100 : 100, r[2]) +
             (prox ? `<div>Próxima patente: ${prox[1]} (nível ${prox[0]})</div>` : '') +
             '<h3>Estatísticas</h3><div class="pf-g">' + [['XP total', total(d.n, d.xp)], ['Abates', d.k], ['Tiros na cabeça', d.hs], ['Vitórias', d.v], ['Derrotas', d.der]].map(x => cartao(x[1], x[0])).join('') + '</div>' +
-            '<h3>Ranks</h3><div class="pf-g">' + RANKS.map((x, i) => cartao(x[1], x[0] + ' PR', emblema(i), i === r[3] ? 'on' : d.pr >= x[0] ? '' : 'off', x[2])).join('') + '</div>' +
+            '<h3>Ranks</h3><div class="pf-g">' + RANKS.map((x, i) => cartao(x[1], x[0] + ' PR', emblema(i), i === r[3] ? 'on' : d[K] >= x[0] ? '' : 'off', x[2])).join('') + '</div>' +
             '<h3>Patentes</h3><div class="pf-g">' + PATENTES.map(p => cartao(p[1], 'Nível ' + p[0], '', d.n >= p[0] ? '' : 'off')).join('') + '</div>' +
             `<h3>Seu nome</h3><input id="nm" maxlength="14" ${campoCss}><button type="button" id="nm-salva">Salvar nome</button>` +
             `<h3>Código de resgate</h3><input id="rg" maxlength="20" autocapitalize="off" placeholder="Digite o código" ${campoCss}><button type="button" id="rg-ok">Resgatar</button><p id="rg-msg"></p>` +
@@ -516,23 +518,23 @@ const Prog = (() => {
         const q = i => el.querySelector('#r-' + i);
         const pulsa = e => e.animate && e.animate([{ transform: 'scale(1.7)' }, { transform: 'scale(1)' }], 600);
         const dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 2500, t0 = performance.now();
-        let nv = de.n, pat = patDe(de.n), rk = rankDe(de.pr)[1];
+        let nv = de.n, pat = patDe(de.n), rk = rankDe(de[K])[1];
         (function passo(t) {
             const k = Math.max(0, Math.min(1, (t - t0 - (dur > 1 ? 500 : 0)) / dur)), suave = 1 - (1 - k) ** 2;
-            const x = doTotal(Math.round(a + (b - a) * suave)), pr = Math.round(de.pr + (para.pr - de.pr) * suave), r = rankDe(pr);
+            const x = doTotal(Math.round(a + (b - a) * suave)), pr = Math.round(de[K] + (para[K] - de[K]) * suave), r = rankDe(pr);
             q('nv').textContent = 'Nível ' + x.n;
             q('bar').innerHTML = barraDe(x.n >= MAX ? 100 : x.xp / precisa(x.n) * 100);
             q('xp').textContent = `${sinal(Math.round((b - a) * suave))} XP`;
             q('pat').textContent = 'Patente: ' + patDe(x.n);
             q('rank').textContent = 'Rank: ' + r[1]; q('rank').style.color = r[2];
             q('moedas').textContent = `🪙 ${sinal(Math.round((para.m - de.m) * suave))} moedas (total: ${Math.round(de.m + (para.m - de.m) * suave)})`;
-            q('pr').textContent = `${pr} PR (${sinal(para.pr - de.pr)})`;
+            q('pr').textContent = `${pr} PR (${sinal(para[K] - de[K])})`;
             const pct = v => r[4] ? Math.max(0, Math.min(100, (v - r[0]) / (r[4] - r[0]) * 100)) : 100;
-            const a1 = pct(Math.min(pr, de.pr)), a2 = pct(pr);
+            const a1 = pct(Math.min(pr, de[K])), a2 = pct(pr);
             q('prbar').innerHTML = `<div style="height:16px;border-radius:8px;margin:6px 0;background:linear-gradient(90deg,${r[2]} ${a1}%,#4ade80 ${a1}% ${a2}%,#020617 ${a2}%)"></div><small>${r[4] ? `Faltam ${r[4] - pr} PR para a próxima divisão` : 'Rank máximo!'}</small>`;
             if (x.n !== nv) { nv = x.n; pulsa(q('nv')); }
             if (patDe(x.n) !== pat) { pat = patDe(x.n); pulsa(q('pat')); festa('Nova patente!', pat, '#facc15', '<div style="font-size:90px">🎖️</div>'); }
-            if (r[1] !== rk) { rk = r[1]; pulsa(q('rank')); if (para.pr > de.pr) festa('Subiu de rank!', rk, r[2], emblema(r[3])); }
+            if (r[1] !== rk) { rk = r[1]; pulsa(q('rank')); if (para[K] > de[K]) festa('Subiu de rank!', rk, r[2], emblema(r[3])); }
             if (k < 1 && el.style.display !== 'none') requestAnimationFrame(passo);
         })(t0);
     }
@@ -577,7 +579,7 @@ const Prog = (() => {
         const r = rank(), max = d.n >= MAX, pct = max ? 100 : d.xp / precisa(d.n) * 100;
         const barra = `linear-gradient(90deg,#facc15 ${pct}%,#111 ${pct}%)`;
         const h = document.getElementById('prog-hud');
-        if (h) h.innerHTML = `<div>Nv ${d.n} ${patente()}</div><div style="width:120px;height:5px;margin:2px 0;background:${barra}"></div><div style="color:${r[2]}">${r[1]}, ${d.pr} PR</div>`;
+        if (h) h.innerHTML = `<div>${K === 'prp' ? 'Paintball · ' : ''}Nv ${d.n} ${patente()}</div><div style="width:120px;height:5px;margin:2px 0;background:${barra}"></div><div style="color:${r[2]}">${r[1]}, ${d[K]} PR</div>`;
         const p = document.getElementById('lb-perfil');
         if (p) {
             p.querySelector('b').textContent = nomeAtual + ' ✏️';
@@ -585,7 +587,7 @@ const Prog = (() => {
             p.querySelector('i').style.background = barra;
             let x = p.querySelector('em');
             if (!x) { x = document.createElement('em'); p.querySelector('b').parentElement.appendChild(x); }
-            x.textContent = `${patente()} | ${r[1]} (${d.pr} PR)`; x.style.cssText = 'display:block;color:' + r[2];
+            x.textContent = `${K === 'prp' ? 'PAINTBALL ' : ''}${patente()} | ${r[1]} (${d[K]} PR)`; x.style.cssText = 'display:block;color:' + r[2];
             let em = p.querySelector('.emb'); // o emblema do rank fica ao lado do nome
             if (!em) { p.querySelector(':scope > svg')?.remove(); em = document.createElement('span'); em.className = 'emb'; p.prepend(em); }
             if (em.dataset.r !== r[1]) { em.dataset.r = r[1]; em.innerHTML = emblema(r[3]); }
@@ -594,7 +596,7 @@ const Prog = (() => {
     function ganha(xp, pr, abate) {
         if (abate) { d.k++; d.m += abate === 'c' ? 15 : abate === 'd' ? 20 : 10; if (abate === 'c') d.hs++; }
         const antes = [d.n, patente(), rank()[1]];
-        d.pr += pr;
+        d[K] += pr;
         if (d.n < MAX) d.xp += xp;
         while (d.n < MAX && d.xp >= precisa(d.n)) d.xp -= precisa(d.n++);
         if (d.n >= MAX) d.xp = 0;
@@ -605,7 +607,7 @@ const Prog = (() => {
     }
     function morte(pr, fim) {
         const antes = rank()[1];
-        d.pr = Math.max(0, d.pr - pr);
+        d[K] = Math.max(0, d[K] - pr);
         if (rank()[1] !== antes) aviso('Caiu para o rank ' + rank()[1]);
         if (fim) confirma();
         ui();
@@ -619,7 +621,8 @@ const Prog = (() => {
         p.addEventListener('pointerup', e => { e.stopPropagation(); perfil(); });
     });
     const arma = k => ({ dataset: { w: k } }); // 'pistola', 'sub', 'doze' ou 'kar'
-    return { ganha, morte, ui, descarta, resultado, compra, preco, arma };
+    const paint = sim => { K = sim ? 'prp' : 'pr'; ui(); };
+    return { paint, ganha, morte, ui, descarta, resultado, compra, preco, arma };
 })();
 </script>
     <script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -5202,7 +5205,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             anda();
         }
         function fire() {
-            if (maosVazias || espect) return;
+            if (maosVazias || espect || mp.fora) return;
             const now = performance.now();
             if (swapF >= 0 || levF >= 0 || (mergF >= 0 && mergF < 6)) { wantShot = false; return; } // atira no ar e deitado
             if (usingDoze && reloadF >= 0 && ammo.doze > 0 && rollF < 0) { // interrompe a recarga para atirar
@@ -8881,7 +8884,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         function mpAcerta(de, b) {
             if (mp.sala) return mp.on && !mp.coop && salaAcerta(de, b);
             if (!mp.bots) return acertaUm(de, b);
-            const ok = mp.bots.some(o => { mp.bot = o; remoto = o.corpo; return o.vida > 0 && acertaUm(de, b); });
+            const ok = mp.bots.some(o => { mp.bot = o; remoto = o.corpo; return o.vida > 0 && !(mp.paint && o.time === 0) && acertaUm(de, b); });
             mp.bot = mp.bots[0]; remoto = mp.bot.corpo;
             return ok;
         }
@@ -8892,7 +8895,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 remoto.n(no).localToWorld(centro.set(0, sobe, 0));
                 linha.closestPointToPoint(centro, true, perto);
                 if (perto.distanceTo(centro) > raio) continue;
-                const dano = mp.paint ? (mult > 1 ? 67 : 34) : Math.round(b.dano * mult); // paintball: 3 na cabeça ou 6 no corpo eliminam
+                const dano = mp.paint ? (!mp.bots && mult > 1 ? 67 : 34) : Math.round(b.dano * mult); // paintball: 3 na cabeça ou 6 no corpo eliminam
                 envia({ t: 'dano', d: dano, de: [r3(de.x), r3(de.z)] });
                 spawnSangue(perto.clone(), b.vel.clone().normalize(), mult > 1);
                 if (mp.paint) sujaCorpo(remoto.n(no), perto, COR_EU);
@@ -8982,9 +8985,10 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             x.classList.add('on'); clearTimeout(tempoX); tempoX = setTimeout(() => x.classList.remove('on'), 160);
         }
         function mpDano(m) {
-            if (!mp.on || dead || mp.caido || performance.now() < mp.protegido) return;
+            if (!mp.on || dead || mp.caido || mp.fora || mp.volta || performance.now() < mp.protegido) return;
             hp = Math.max(0, hp - m.d); if (mp.paint) sofreTinta(COR_BOT); hurt = 1; indicaDano(m.de[0], m.de[1], m.d); hurtEl.style.opacity = mp.paint ? 0 : 1; mostraVida();
-            if (!hp) mpMorre(player.position.x - m.de[0], player.position.z - m.de[1]);
+            if (!hp && mp.bots && mp.paint) { mp.fora = true; releaseInputs(); aviso('Você saiu! Pode andar, sem atirar, até a rodada acabar.'); fimRodada(); }
+            else if (!hp) mpMorre(player.position.x - m.de[0], player.position.z - m.de[1]);
         }
         function corpoRemoto() { // o adversário caiu: boneco de pano no lugar dele
             if (mp.corpo) removeBody(mp.corpo);
@@ -9025,12 +9029,20 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             '#mp button{border:2px solid #fff;border-radius:12px;background:rgba(15,23,42,.9);color:#fff;font-weight:bold;padding:10px 14px;margin:0 4px}' +
             '#mp-teclas{display:none;grid-template-columns:repeat(3,64px);gap:6px}#mp-teclas button{margin:0!important;padding:8px 0!important;font-size:18px}#mp-sair{display:none}' +
             '#mp-aviso{min-height:18px;max-width:92vw;text-shadow:0 1px 3px #000}' +
+            '#placar.tv{top:calc(env(safe-area-inset-top,0px) + 6px);padding:0;border-radius:0;white-space:nowrap;font:italic 700 16px "Barlow Condensed","Roboto Condensed",Arial;text-transform:uppercase;background:linear-gradient(180deg,#303034,#141416);border-bottom:3px solid #f59e0b;box-shadow:0 4px 12px rgba(0,0,0,.6);clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%);text-shadow:0 2px 2px #000}' +
+            '#placar.tv[style*="block"]{display:flex!important;align-items:stretch}' +
+            '#placar.tv b{min-width:46px;font-size:30px;line-height:42px;text-align:center;color:#111;text-shadow:none;background:repeating-linear-gradient(115deg,#f59e0b 0 10px,#d97706 10px 16px)}' +
+            '#placar.tv div{min-width:76px;padding:4px 8px;text-align:center;line-height:20px}' +
+            '#placar.tv em{align-self:center;font-size:22px;color:#f59e0b}' +
+            '#placar.tv span{display:flex;gap:4px;justify-content:center}' +
+            '#placar.tv i{width:18px;height:5px;transform:skewX(-20deg);background:#55555a}' +
+            '#placar.tv .nos i.on{background:#22c55e}#placar.tv .eles i.on{background:#ef4444}' +
             '#placar{display:none;position:fixed;top:118px;left:50%;transform:translateX(-50%);z-index:8;background:rgba(15,23,42,.75);color:#fff;font:bold 14px Arial;padding:5px 14px;border-radius:14px;white-space:nowrap;pointer-events:none}';
         document.head.appendChild(estilo);
         const placarEl = document.createElement('div'); placarEl.id = 'placar'; document.body.appendChild(placarEl);
         const $mp = id => document.getElementById(id);
         const aviso = t => $mp('mp-aviso').textContent = t;
-        function placar() { if (mp.bots) { placarEl.textContent = [`Você ${mp.eu}`, ...mp.bots.map(o => `Bot ${o.n}: ${o.pontos}`)].join(' • '); return; } if (mp.sala && !mp.coop) { placarEl.textContent = `Sala • suas eliminações: ${mp.eu}`; return; } if (mp.coop) { placarEl.textContent = mp.sala ? 'Equipe • 1 vida cada' : 'Dupla • 1 vida cada'; return; } if (mp.on && Math.max(mp.eu, mp.ele) >= 10) setTimeout(() => { if (mp.on) encerra('Duelo encerrado'); }, 300); placarEl.textContent = `Você ${mp.eu}  ×  ${mp.ele} Rival` + (mp.ping === null ? '' : ` • ${mp.ping} ms`); }
+        function placar() { if (mp.bots && mp.paint) { const vivos = i => mp.bots.filter(o => (i ? o.time === 1 : o.time === 0) && o.vida > 0).length; placarEl.className = 'tv'; const lado = (cls, nome, vivos) => `<div class="${cls}">${nome}<span>${[0, 1].map(i => `<i${i < vivos ? ' class="on"' : ''}></i>`).join('')}</span></div>`; placarEl.innerHTML = `<b>${mp.nos}</b>${lado('nos', 'Seu time', vivos(0) + (mp.fora ? 0 : 1))}<em>✕</em>${lado('eles', 'Rivais', vivos(1))}<b>${mp.eles}</b>`; return; } placarEl.className = ''; if (mp.bots) { placarEl.textContent = [`Você ${mp.eu}`, ...mp.bots.map(o => `Bot ${o.n}: ${o.pontos}`)].join(' • '); return; } if (mp.sala && !mp.coop) { placarEl.textContent = `Sala • suas eliminações: ${mp.eu}`; return; } if (mp.coop) { placarEl.textContent = mp.sala ? 'Equipe • 1 vida cada' : 'Dupla • 1 vida cada'; return; } if (mp.on && Math.max(mp.eu, mp.ele) >= 10) setTimeout(() => { if (mp.on) encerra('Duelo encerrado'); }, 300); placarEl.textContent = `Você ${mp.eu}  ×  ${mp.ele} Rival` + (mp.ping === null ? '' : ` • ${mp.ping} ms`); }
         let codigo = null; // dígitos sendo digitados
         function tela(modo) { // 'menu', 'teclas' ou 'espera'
             $mp('mp-menu').style.display = modo === 'menu' ? 'block' : 'none';
@@ -9042,13 +9054,13 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const peer = mp.peer, estava = mp.on;
             if (mp.sala) { mp.sala = null; corposSala.forEach(c => c.raiz.visible = false); $mp('sala-play').style.display = 'none'; }
             if (mp.bots) { mp.bots.forEach(o => { o.corpo.raiz.visible = false; if (o.rag) removeBody(o.rag); }); mp.bots = null; remoto = corposSala[0]; }
-            mp.peer = mp.con = mp.alvo = mp.bot = null; mp.on = mp.paint = false;
+            mp.peer = mp.con = mp.alvo = mp.bot = null; mp.on = mp.paint = mp.fora = false; mp.volta = 0;
             arrumaCena(false);
             if (mp.coop) { mp.coop = mp.host = false; zumbisLigados = false; npcs.forEach(removeBody); npcs.length = 0; }
             if (peer) peer.destroy();
             remoto.raiz.visible = false; placarEl.style.display = 'none'; $mp('kills').parentElement.style.display = '';
             if (mp.corpo) { removeBody(mp.corpo); mp.corpo = null; }
-            if (estava) { if (!mp.coop && Math.max(mp.eu, mp.ele) >= 10) Prog.resultado(Math.sign(mp.eu - mp.ele)); else Prog.descarta(); graficos(false); pauseGame(); revive(); if (lobby) lobby.abrir(); }
+            if (estava) { if (mp.final != null) { Prog.resultado(mp.final); mp.final = null; } else if (!mp.coop && Math.max(mp.eu, mp.ele) >= 10) Prog.resultado(Math.sign(mp.eu - mp.ele)); else Prog.descarta(); graficos(false); pauseGame(); revive(); if (lobby) lobby.abrir(); }
             tela('menu'); aviso(msg || '');
         }
         function graficos(leve, outraCena) {
@@ -9324,23 +9336,47 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             mp.paint = !!mp.querPaint; mp.querPaint = false;
             nascer(0);
             mp.bots = [b, { ...b }, { ...b }];
-            mp.bots.forEach((o, i) => { o.corpo = corposSala[i]; o.n = i + 1; o.pontos = 0; o.rag = null; o.alvo = new THREE.Vector3(); o.corpo.raiz.visible = false; });
+            mp.bots.forEach((o, i) => { o.corpo = corposSala[i]; o.n = i + 1; o.pontos = 0; o.rag = null; o.alvo = new THREE.Vector3(); o.corpo.raiz.visible = false; o.time = i ? 1 : 0; });
+            mp.fora = false; mp.volta = mp.nos = mp.eles = 0; mp.final = null;
+            if (mp.paint) nascer(ladoNasce()[0]);
             mp.bots.forEach(o => { usaBot(o); botNasce(o); });
             usaBot(b); placar();
             tela('espera'); aviso('Bot pronto!'); startGame(); abertura();
         }
         const usaBot = b => { mp.bot = b; remoto = b.corpo; };
+        // paintball 2x2: cada time nasce numa ponta da arena
+        function ladoNasce() {
+            const s = NASCE.map((p, i) => i).sort((a, b) => NASCE[a][1] - NASCE[b][1]);
+            return [s[0], s[1], s[s.length - 1], s[s.length - 2]]; // você, parceiro, rivais
+        }
+        function fimRodada() {
+            if (!mp.volta) {
+                const [a, r1, r2] = mp.bots, perdeu = mp.fora && a.vida <= 0, ganhou = r1.vida <= 0 && r2.vida <= 0;
+                if (perdeu || ganhou) {
+                    if (ganhou) mp.nos++; else mp.eles++;
+                    mp.volta = 180; if (ganhou) Prog.ganha(150, 30); else Prog.morte(15); // melhor de 6: 4 vitórias fecham; 3 a 3 é empate
+                    if (mp.nos === 4 || mp.eles === 4 || mp.nos + mp.eles === 6) mp.final = Math.sign(mp.nos - mp.eles); else Prog.morte(0, true);
+                    aviso(mp.final === 1 ? 'Seu time venceu a partida!' : mp.final === -1 ? 'Seu time perdeu a partida.' : mp.final === 0 ? 'Empate em 3 a 3!' : ganhou ? 'Seu time ganhou a rodada!' : 'Seu time perdeu a rodada.');
+                }
+            }
+            placar();
+        }
+        function maoNoAlto(braco) {
+            braco.shoulder.position.set(0.30, 0.36, 0);
+            solveArm(braco, new THREE.Vector3(0.38, 0.9, 0.05), new THREE.Vector3(1, 0, -0.2).normalize());
+        }
         function botNasce(b) { // no ponto mais longe de todos
             const outros = mp.bots.filter(o => o !== b && o.corpo.raiz.visible).map(o => [o.x, o.z]);
             if (!espect) outros.push([player.position.x, player.position.z]);
             const longe = ([x, z]) => Math.min(999, ...outros.map(([a, c]) => Math.hypot(x - a, z - c)));
             const [x, z] = NASCE.slice().sort((i, j) => longe(j) - longe(i))[0];
             b.acerto = 0; b.vitima = null; b.mira = null; b.troca = 0;
-            b.x = x; b.z = z; b.dor = b.coice = b.recarga = b.gastas = b.anda = b.corre = b.fase = 0;
+            const casa = mp.paint ? NASCE[ladoNasce()[mp.bots.indexOf(b) + 1]] : [x, z];
+            b.x = casa[0]; b.z = casa[1]; b.dor = b.coice = b.recarga = b.gastas = b.anda = b.corre = b.fase = 0;
             b.acao = null; b.estado = 'vai'; b.cob = null; b.t = b.preso = b.ag = b.inc = b.querAg = b.querInc = 0; b.vidaAnt = 200;
             if (!b.vestido) { botSkin(b); b.vestido = true; remoto.raiz.traverse(o => o.castShadow = false); }
             b.vida = 200; b.espera = 90; b.rajada = 0; b.acerto = 0;
-            remoto.raiz.position.set(x, 0, z); remoto.raiz.visible = true; remoto.raiz.updateMatrixWorld(true);
+            remoto.raiz.position.set(b.x, 0, b.z); remoto.raiz.visible = true; remoto.raiz.updateMatrixWorld(true);
         }
         const SKINS_BOT = ['padrao', 'natal', 'social', 'urbano', 'quebra', 'mulher', 'peste', 'esqueleto', 'astronauta', 'coelho', 'mergulhador', 'entregador', 'exercito', 'jacare', 'tubarao'];
         function botSkin(b) { // cada vez que nasce vem com uma roupa diferente
@@ -9454,14 +9490,14 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (!b || m.t !== 'dano' || b.vida <= 0) return;
             b.vida -= m.d; b.dor = mp.paint ? 0 : 18;
             if (b.vida > 0) return;
-            mp.eu++; Prog.ganha(100, 25, 'd'); botMorre(b);
+            mp.eu++; Prog.ganha(100, 25, 'd'); botCai(b);
         }
         const dentro = (x, y, z, r) => obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r && y > o.minY && y < o.maxY);
         // escolhe um abrigo perto, a uma boa distância do jogador (nunca o mesmo duas vezes seguidas)
         // todos contra todos: cada bot persegue quem estiver mais perto (você ou outro bot)
         function botMira(b) {
             const posDe = o => o === 'eu' ? player.position : o.corpo.raiz.position;
-            const vivo = o => o === 'eu' ? !dead && !espect : o.vida > 0;
+            const vivo = o => o === 'eu' ? !dead && !espect && !mp.fora && !(mp.paint && b.time === 0) : o.vida > 0 && !(mp.paint && o.time === b.time);
             if (--b.troca <= 0 || !b.mira || !vivo(b.mira)) {
                 const lista = [...mp.bots.filter(o => o !== b), 'eu'].filter(vivo);
                 const dist = o => Math.hypot(posDe(o).x - b.x, posDe(o).z - b.z);
@@ -9469,12 +9505,36 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             }
             if (b.mira) b.alvo.copy(posDe(b.mira));
         }
+        function botCai(b) { // no paintball fica em pé de mão levantada
+            if (mp.paint) fimRodada(); else botMorre(b);
+        }
+        function botPasseia(b) { // eliminado anda pelo campo, sem atirar
+            let d = b.rumo ? Math.hypot(b.rumo[0] - b.x, b.rumo[1] - b.z) : 0;
+            if (d < 1) { b.rumo = NASCE[Math.random() * NASCE.length | 0]; d = Math.hypot(b.rumo[0] - b.x, b.rumo[1] - b.z) || 1; }
+            const mx = (b.rumo[0] - b.x) / d * 0.045, mz = (b.rumo[1] - b.z) / d * 0.045, antesX = b.x, antesZ = b.z;
+            if (!dentro(b.x + mx, 0.6, b.z, 0.32)) b.x += mx;
+            if (!dentro(b.x, 0.6, b.z + mz, 0.32)) b.z += mz;
+            let andou = Math.hypot(b.x - antesX, b.z - antesZ);
+            if (andou < 0.02) { // bateu: contorna
+                if (!dentro(b.x - mz * b.lado, 0.6, b.z + mx * b.lado, 0.32)) { b.x -= mz * b.lado; b.z += mx * b.lado; andou = 0.045; }
+                else { b.lado *= -1; b.rumo = null; }
+            }
+            if (andou > 0.01) b.yaw = Math.atan2(b.x - antesX, b.z - antesZ);
+            b.querAg = b.querInc = 0; b.alvo.set(b.x + Math.sin(b.yaw) * 5, 0, b.z + Math.cos(b.yaw) * 5);
+            botAnima(b, andou, 1);
+        }
         function botMorre(b) { // usa o boneco de pano de cada um
             const atual = mp.bot;
             usaBot(b); mp.corpo = b.rag; corpoRemoto(); b.rag = mp.corpo; mp.corpo = null;
             remoto.raiz.visible = false; b.volta = 180; usaBot(atual); placar();
         }
         function botsPasso() {
+            if (mp.volta && !--mp.volta) { // próxima rodada
+                if (mp.final != null) { mp.volta = 1e6; setTimeout(() => encerra(), 0); return; } // fim da partida
+                mp.fora = false; nascer(ladoNasce()[0]);
+                noCorpo.splice(0).forEach(m => { m.parent?.remove(m); m.geometry.dispose(); });
+                mp.bots.forEach(b => { usaBot(b); botNasce(b); }); placar();
+            }
             mp.bots.forEach(b => { usaBot(b); botPasso(); });
             usaBot(mp.bots[0]);
         }
@@ -9539,7 +9599,13 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         function botPasso() {
             const b = mp.bot;
-            if (b.vida <= 0) { if (--b.volta <= 0) botNasce(b); return; }
+            if (b.vida <= 0) {
+                if (!mp.paint) { if (--b.volta <= 0) botNasce(b); return; }
+                b.acerto = 0; botPasseia(b);
+                maoNoAlto({ shoulder: remoto.n(rig.armL.shoulder), elbow: remoto.n(rig.armL.elbow), wrist: remoto.n(rig.armL.wrist) });
+                remoto.raiz.updateMatrixWorld(true); return;
+            }
+            if (mp.volta) { botAnima(b, 0, 1); return; }
             botMira(b);
             const p = b.alvo, dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz) || 0.01, ux = dx / d, uz = dz / d;
             let ve = !!b.mira && d < 30;
@@ -9611,7 +9677,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (b.acerto > 0 && --b.acerto === 0) {
                 const v = b.vitima;
                 if (v === 'eu') { const antes = hp; mpDano({ d: b.dano, de: [b.x, b.z] }); if (antes > 0 && hp <= 0) { b.pontos++; placar(); } }
-                else if (v && v.vida > 0) { v.vida -= mp.paint ? 34 : 20; if (v.vida <= 0) { b.pontos++; botMorre(v); } }
+                else if (v && v.vida > 0) { if (mp.paint) sujaCorpo(v.corpo.n(rig.chest), v.corpo.n(rig.chest).localToWorld(new THREE.Vector3((Math.random() - .5) * .25, .05 + Math.random() * .3, Math.random() < .5 ? .17 : -.17)), b.time === 0 ? COR_EU : COR_BOT); v.vida -= mp.paint ? 34 : 20; if (v.vida <= 0) { b.pontos++; botCai(v); } }
             }
             // sem ver o alvo, continua metendo bala no abrigo dele para ele não botar a cara
             const suprime = !ve && b.estado === 'espia' && b.mira && d < 30;
@@ -9635,7 +9701,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             b.tapado = 0;
             mpRecebeTiro({ w: 0, o: origem.toArray(), d: [vel.toArray()] });
             b.coice = mp.paint ? 0 : 1; if (++b.gastas >= 40) { b.gastas = 0; b.recarga = 110; }
-            if (acertou) { b.vitima = b.mira; b.acerto = Math.max(1, Math.round(d / (mp.paint ? VEL_TINTA * 0.9 : 0.9))); b.dano = 7; }
+            if (acertou) { b.vitima = b.mira; b.acerto = Math.max(1, Math.round(d / (mp.paint ? VEL_TINTA * 0.9 : 0.9))); b.dano = mp.paint ? 34 : 7; }
             b.espera = --b.rajada > 0 ? 7 : 30;
         }
 
@@ -9678,12 +9744,56 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (manchas.length > 80) scene.remove(manchas.shift());
         }
         const noCorpo = [];
-        function sujaCorpo(parte, ponto, cor) { // bolha de tinta que fica grudada no boneco
-            const m = new THREE.Mesh(bolaGeo, tinta(cor).bola);
-            m.userData.fem = true; // não vai junto quando o rival é copiado do personagem
-            m.position.copy(parte.worldToLocal(ponto.clone())); m.scale.set(1.6, 1.9, 1.6);
-            parte.add(m); noCorpo.push(m);
-            if (noCorpo.length > 24) { const v = noCorpo.shift(); v.parent?.remove(v); }
+        function sujaCorpo(parte, ponto, cor) { // mancha achatada que acompanha a forma do corpo
+            const R = 0.08 + Math.random() * 0.05, V3 = () => new THREE.Vector3();
+            parte.updateWorldMatrix(true, true);
+            const malhas = [];
+            parte.traverse(o => {
+                if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.userData.tintaSplat) return;
+                for (let q = o; q; q = q.parent) if (!q.visible) return;
+                malhas.push(o);
+            });
+            // acha a pele/roupa de fora, olhando de fora para dentro
+            const fora = ponto.clone().sub(parte.getWorldPosition(V3())).setY(0);
+            if (fora.lengthSq() < 1e-4) fora.set(Math.random() - .5, 0, Math.random() - .5);
+            fora.normalize();
+            const raio = new THREE.Raycaster(ponto.clone().addScaledVector(fora, 0.6), fora.clone().negate(), 0, 1.2);
+            const h = raio.intersectObjects(malhas, false)[0];
+            if (!h) return;
+            const n = h.face.normal.clone().transformDirection(h.object.matrixWorld);
+            const u = V3().set(0, 1, 0).cross(n); if (u.lengthSq() < 1e-4) u.set(1, 0, 0);
+            u.normalize().applyAxisAngle(n, Math.random() * 6.28);
+            const w = n.clone().cross(u), tri = new THREE.Triangle(), perto = V3(), tn = V3();
+            const mat = tinta(cor).corpo ||= new THREE.MeshStandardMaterial({ color: cor, map: manchaTex, transparent: true, alphaTest: 0.05, depthWrite: false, roughness: 0.25, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+            malhas.forEach(o => {
+                const g = o.geometry, pos = g.attributes.position;
+                if (!g.boundingSphere) g.computeBoundingSphere();
+                const bs = g.boundingSphere.clone().applyMatrix4(o.matrixWorld);
+                if (bs.center.distanceTo(h.point) > bs.radius + R) return;
+                const idx = g.index, total = idx ? idx.count : pos.count, ps = [], ns = [], uvs = [];
+                const inv = o.matrixWorld.clone().invert(), nl = new THREE.Matrix3().getNormalMatrix(inv);
+                for (let i = 0; i < total; i += 3) {
+                    [tri.a, tri.b, tri.c].forEach((v, k) => v.fromBufferAttribute(pos, idx ? idx.getX(i + k) : i + k).applyMatrix4(o.matrixWorld));
+                    tri.getNormal(tn);
+                    if (tn.dot(n) < 0.25 || tri.closestPointToPoint(h.point, perto).distanceTo(h.point) > R) continue;
+                    const local = tn.clone().applyMatrix3(nl).normalize();
+                    [tri.a, tri.b, tri.c].forEach(v => {
+                        const d = v.clone().sub(h.point);
+                        uvs.push(d.dot(u) / (2 * R) + .5, d.dot(w) / (2 * R) + .5);
+                        const q = v.clone().addScaledVector(tn, 0.003).applyMatrix4(inv);
+                        ps.push(q.x, q.y, q.z); ns.push(local.x, local.y, local.z);
+                    });
+                }
+                if (!ps.length) return;
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(ps, 3));
+                geo.setAttribute('normal', new THREE.Float32BufferAttribute(ns, 3));
+                geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                const m = new THREE.Mesh(geo, mat);
+                m.userData.fem = m.userData.tintaSplat = true; // não vai junto quando o rival é copiado do personagem
+                o.add(m); noCorpo.push(m);
+            });
+            while (noCorpo.length > 80) { const v = noCorpo.shift(); v.parent?.remove(v); v.geometry.dispose(); }
         }
         function sofreTinta(cor) { // você foi atingido: mancha no boneco e na tela
             const p = rig.chest.localToWorld(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.05 + Math.random() * 0.3, Math.random() < 0.5 ? 0.17 : -0.17));
@@ -10023,6 +10133,10 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         }
         function poseEmote() {
             if (rodaAberta && (!isPlaying || dead)) abreRoda(false);
+            if (mp.fora) {
+                nosEmote().forEach(o => salvos.push([o, o.position.clone(), o.quaternion.clone(), o.visible]));
+                maoNoAlto(rig.armL); return;
+            }
             if (!emote) return;
             const acao = shootActive || mouseShoot || aimHeld || ducking || rollReq || reloadF >= 0;
             if (acao || dead || climb || vaultF >= 0 || player.position.distanceTo(emote.p) > 0.06) { emote = null; return; }
@@ -11351,7 +11465,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
                     turbo = !turbo; try { localStorage.setItem('maisfps', turbo ? '1' : '0'); } catch (e) {}
                     graficos(false, cenaLobby); menu(); }), botao('Inclinar e abrir a mira: ' + (inclMira ? 'ligado' : 'desligado'), inclMira, () => { trocaInclMira(); menu(); }), controlesSom()];
                 else if (tela === 'modos') abas = modos.map((m, i) => {
-                    const b = botao(m, i === modo, () => { modo = i; abre('inicio'); }, 'cartao'), d = document.createElement('small');
+                    const b = botao(m, i === modo, () => { modo = i; Prog.paint(i === 3); abre('inicio'); }, 'cartao'), d = document.createElement('small');
                     d.textContent = ['Ande e explore sem perigo', 'Sobreviva às hordas', 'Jogue com amigos ou contra o bot', 'Arena de tinta contra o bot'][i];
                     b.append(d); return b; });
                 $('#lb-abas').replaceChildren(...abas); $('#lb-skins').replaceChildren(...itens);
@@ -11359,6 +11473,7 @@ ${L} #lb-topo,${L} #lb-abas,${L} #lb-skins{filter:drop-shadow(.35em .45em .35em 
             function jogar() {
                 if (modo === 2) return abre('duelo'); // "Criar duelo / Entrar com código" dentro do lobby
                 fechar();
+                Prog.paint(modo === 3);
                 if (modo === 3) return paintInicio();
                 const pederneira = tem[3]; darArmas(); tem[3] = pederneira;
                 zumbisLigados = modo === 1; spawnT = 0; zeraHorda(); npcs.forEach(removeBody); npcs.length = 0; graficos(zumbisLigados);
