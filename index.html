@@ -121,6 +121,7 @@
     #prog-tela:not(.perfil) section { background:#111a2e; border:2px solid #475569; border-radius:16px; padding:16px; }
     #overlay.morte { background:#020617; }
 </style>
+<style>body:has(#elim) #prog-aviso { top: 55% !important; } /* o aviso da rodada não fica por baixo do desenho */</style>
 </head>
 <body>
     <style>
@@ -703,6 +704,7 @@ const Prog = (() => {
             finally { cena.autoUpdate = auto; }
         };
         const contorna = (cena, cam) => {
+            if (movel && document.body.classList.contains('paint')) return; // paintball no celular: sem 2º desenho
             const todos = cena.children, fundo = cena.background, trocados = [];
             const alvos = todos.filter(o => (o.userData.contorno && (o.userData.zumbi || o.position.distanceTo(cam.position) < 16) && (!o.userData.zumbi || (!movel && o.userData.zumbi.distanceTo(cam.position) < 8))) || (o.isMesh && !o.isInstancedMesh && !o.frustumCulled));
             alvos.forEach(r => r.traverseVisible(o => { if (o.material) { trocados.push([o, o.material]); o.material = o.isMesh && temTraco(o) ? traco : semTraco; } }));
@@ -4238,12 +4240,10 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 if (e.animate) e.animate([{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 250 });
                 if (n) { // batida grave e bipe
                     tone('sine', 140, 45, 0.6, 0.35); tone('square', 660, 660, 0.12, 0.18); hiss('lowpass', 400, 0.3, 0.2);
-                    narra(String(n));
                     largadaT = setTimeout(passo, 1000, n - 1);
                 } else { // buzina de arena e apito
                     [220, 277, 330].forEach(f => tone('sawtooth', f, f * 0.98, 0.22, 1.1));
                     tone('square', 2300, 2500, 0.1, 0.6); hiss('highpass', 3000, 0.15, 0.6);
-                    narra('Valendo!');
                     largadaT = setTimeout(() => e.remove(), 900);
                 }
             };
@@ -8924,6 +8924,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 linha.closestPointToPoint(centro, true, perto);
                 if (perto.distanceTo(centro) > raio) continue;
                 const dano = mp.paint ? (!mp.bots && mult > 1 ? 67 : 34) : Math.round(b.dano * mult); // paintball: 3 na cabeça ou 6 no corpo eliminam
+                mp.cabeca = mult > 1;
                 envia({ t: 'dano', d: dano, de: [r3(de.x), r3(de.z)] });
                 spawnSangue(perto.clone(), b.vel.clone().normalize(), mult > 1);
                 if (mp.paint) sujaCorpo(remoto.n(no), perto, COR_EU);
@@ -9012,23 +9013,40 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             const x = document.getElementById('hitx');
             x.classList.add('on'); clearTimeout(tempoX); tempoX = setTimeout(() => x.classList.remove('on'), 160);
         }
-        // --- NARRADOR: voz do aparelho anunciando as eliminações no paintball ---
-        function narra(texto) {
-            const v = window.speechSynthesis;
-            if (!v) return;
-            const f = new SpeechSynthesisUtterance(texto);
-            f.lang = 'pt-BR'; f.pitch = 0.6; f.rate = 1.05; f.volume = 1;
-            const voz = v.getVoices().find(x => /^pt[-_]BR/i.test(x.lang));
-            if (voz) f.voice = voz;
-            v.speak(f);
+        // --- AVISO DE ELIMINAÇÃO: capacete (cabeça) ou colete (corpo) sujo de tinta ---
+        function mostraEliminado(cabeca) {
+            document.getElementById('elim')?.remove();
+            const tinta = '#' + new THREE.Color(COR_EU).getHexString();
+            const mancha = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${tinta}">
+                <path d="M-4-26Q3-14 12-21Q11-8 27-8Q16 1 25 13Q10 11 9 27Q1 15-10 23Q-10 10-27 11Q-15 1-23-13Q-9-9-4-26Z"/>
+                <circle cx="33" cy="-19" r="4"/><circle cx="-31" cy="-22" r="3"/><circle cx="-29" cy="25" r="5"/><circle cx="24" cy="30" r="3"/>
+                <path d="M-6 16h7v24a3.500 3.500 0 0 1-7 0Z"/></g>`;
+            const capacete = `<path d="M18 74C16 32 40 10 70 10s54 22 52 64l-6 26-26 20H50L24 100Z" fill="#374151" stroke="#0b0f19" stroke-width="5"/>
+                <path d="M28 58Q70 42 112 58L106 80Q70 94 34 80Z" fill="#7dd3fc" stroke="#0b0f19" stroke-width="5"/>
+                <path d="M52 98h36M56 108h28" stroke="#0b0f19" stroke-width="5"/><path d="M34 30Q70 12 106 30" fill="none" stroke="#6b7280" stroke-width="6"/>
+                ${mancha(84, 48, 1)}`;
+            const colete = `<path d="M38 12h18q14 24 28 0h18l6 32 16 12-6 66H22l-6-66 16-12Z" fill="#4b5563" stroke="#0b0f19" stroke-width="5"/>
+                <path d="M70 36v86M20 82h100" stroke="#0b0f19" stroke-width="4"/>
+                <g fill="#374151" stroke="#0b0f19" stroke-width="4"><path d="M28 90h32v24H28zM80 90h32v24H80z"/></g>
+                ${mancha(74, 62, 1.15)}`;
+            const e = document.createElement('div');
+            e.id = 'elim';
+            e.style.cssText = 'position:fixed;left:50%;z-index:94;pointer-events:none;transform:translateX(-50%);text-align:center;white-space:nowrap;font:900 13px Arial,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #000';
+            // logo abaixo do placar, seja qual for o tamanho da tela
+            e.style.top = (Math.max(40, placarEl.getBoundingClientRect().bottom) + 4) + 'px';
+            e.innerHTML = `<svg width="64" height="64" viewBox="0 0 140 140">${cabeca ? capacete : colete}</svg><div>OPONENTE ELIMINADO</div>`;
+            document.body.appendChild(e);
+            const t = k => `translateX(-50%) scale(${k})`;
+            if (e.animate) e.animate([
+                { opacity: 0, transform: t(1.5) }, { opacity: 1, transform: t(0.95), offset: 0.12 },
+                { opacity: 1, transform: t(1), offset: 0.2 }, { opacity: 1, transform: t(1), offset: 0.75 },
+                { opacity: 0, transform: t(0.7) }], { duration: 1800, fill: 'forwards' });
+            setTimeout(() => e.remove(), 1800);
         }
-        // alguns celulares só deixam falar depois de um toque
-        addEventListener('pointerdown', () => { if (window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance('')); }, { once: true });
         function mpDano(m) {
             if (!mp.on || dead || mp.caido || mp.fora || mp.volta || performance.now() < mp.protegido) return;
             if (mp.paint) m.d = hp; // paintball: um tiro elimina
             hp = Math.max(0, hp - m.d); if (mp.paint) sofreTinta(COR_BOT); hurt = 1; indicaDano(m.de[0], m.de[1], m.d); hurtEl.style.opacity = mp.paint ? 0 : 1; mostraVida();
-            if (!hp && mp.paint) narra('Você foi eliminado!');
             if (!hp && mp.bots && mp.paint) { mp.fora = true; releaseInputs(); aviso('Você saiu! Pode andar, sem atirar, até a rodada acabar.'); fimRodada(); }
             else if (!hp) mpMorre(player.position.x - m.de[0], player.position.z - m.de[1]);
         }
@@ -9140,7 +9158,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 else if (m.t === 'matou') Prog.ganha(m.c ? 40 : 25, m.c ? 8 : 5, m.c ? 'c' : 'z');
                 else if (m.t === 'fim') fimCoop(m.r);
                 else if (['ajuda', 'levanta', 'ergui'].includes(m.t)) window.ajudaRede?.(m);
-                else if (m.t === 'morri') { if (mp.coop) { if (mp.host) perdeVida('amigo'); return; } else { mp.eu++; placar(); Prog.ganha(100, 25, 'd'); if (mp.paint) narra('Oponente eliminado!'); } moveRemoto(); corpoRemoto(); remoto.raiz.visible = false; if (mp.alvo) mp.alvo.m = 1; }
+                else if (m.t === 'morri') { if (mp.coop) { if (mp.host) perdeVida('amigo'); return; } else { mp.eu++; placar(); Prog.ganha(100, 25, 'd'); if (mp.paint) mostraEliminado(mp.cabeca); } moveRemoto(); corpoRemoto(); remoto.raiz.visible = false; if (mp.alvo) mp.alvo.m = 1; }
             });
             con.on('close', () => { if (mp.con === con) encerra('O rival saiu do duelo.'); });
         }
@@ -9272,7 +9290,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             else if (['ajuda', 'levanta', 'ergui'].includes(m.t)) window.ajudaRede?.(m);
             else if (m.t === 'morri') {
                 if (mp.coop) { if (mp.host) perdeVida(m.id); }
-                else if (m.por === S.eu) { mp.eu++; placar(); if (mp.paint) narra('Oponente eliminado!'); }
+                else if (m.por === S.eu) { mp.eu++; placar(); if (mp.paint) mostraEliminado(mp.cabeca); }
                 const j = S.outros.get(m.id); if (j && j.alvo && !mp.coop) { j.alvo.m = 1; j.corpo.raiz.visible = false; }
             }
         }
@@ -9532,7 +9550,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (!b || m.t !== 'dano' || b.vida <= 0) return;
             b.vida -= mp.paint ? b.vida : m.d; b.dor = mp.paint ? 0 : 18;
             if (b.vida > 0) return;
-            mp.eu++; Prog.ganha(100, 25, 'd'); if (mp.paint) narra('Oponente eliminado!'); botCai(b);
+            mp.eu++; Prog.ganha(100, 25, 'd'); if (mp.paint) mostraEliminado(mp.cabeca); botCai(b);
         }
         const dentro = (x, y, z, r) => obstacles.some(o => x > o.minX - r && x < o.maxX + r && z > o.minZ - r && z < o.maxZ + r && y > o.minY && y < o.maxY);
         // escolhe um abrigo perto, a uma boa distância do jogador (nunca o mesmo duas vezes seguidas)
@@ -9720,7 +9738,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             if (b.acerto > 0 && --b.acerto === 0) {
                 const v = b.vitima;
                 if (v === 'eu') { const antes = hp; mpDano({ d: b.dano, de: [b.x, b.z] }); if (antes > 0 && hp <= 0) { b.pontos++; placar(); } }
-                else if (v && v.vida > 0) { if (mp.paint) sujaCorpo(v.corpo.n(rig.chest), v.corpo.n(rig.chest).localToWorld(new THREE.Vector3((Math.random() - .5) * .25, .05 + Math.random() * .3, Math.random() < .5 ? .17 : -.17)), b.time === 0 ? COR_EU : COR_BOT); v.vida -= mp.paint ? v.vida : 20; if (v.vida <= 0) { if (mp.paint) narra(v.time === 0 ? 'Aliado eliminado!' : 'Oponente eliminado!'); b.pontos++; botCai(v); } }
+                else if (v && v.vida > 0) { if (mp.paint) sujaCorpo(v.corpo.n(rig.chest), v.corpo.n(rig.chest).localToWorld(new THREE.Vector3((Math.random() - .5) * .25, .05 + Math.random() * .3, Math.random() < .5 ? .17 : -.17)), b.time === 0 ? COR_EU : COR_BOT); v.vida -= mp.paint ? v.vida : 20; if (v.vida <= 0) { b.pontos++; botCai(v); } }
             }
             // sem ver o alvo, continua metendo bala no abrigo dele para ele não botar a cara
             const suprime = !ve && b.estado === 'espia' && b.mira && d < 30;
@@ -9836,7 +9854,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 m.userData.fem = m.userData.tintaSplat = true; // não vai junto quando o rival é copiado do personagem
                 o.add(m); noCorpo.push(m);
             });
-            while (noCorpo.length > 80) { const v = noCorpo.shift(); v.parent?.remove(v); v.geometry.dispose(); }
+            while (noCorpo.length > 24) { const v = noCorpo.shift(); v.parent?.remove(v); v.geometry.dispose(); }
         }
         function sofreTinta(cor) { // você foi atingido: mancha no boneco e na tela
             const p = rig.chest.localToWorld(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0.05 + Math.random() * 0.3, Math.random() < 0.5 ? 0.17 : -0.17));
@@ -9855,7 +9873,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
             arenaPronta = true;
             const antesArena = new Set(scene.children);
             const mats = {};
-            const mat = c => mats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.35 });
+            const mat = c => mats[c] ||= new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.08 });
             const peca = (geo, cor, x, y, z) => {
                 const m = new THREE.Mesh(geo, mat(cor)); m.position.set(ARENA.x + x, y, ARENA.z + z);
                 m.castShadow = true; m.receiveShadow = true; pecas.push(m); return m;
@@ -9917,7 +9935,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                 const perfil = [[0, 0], [r * 1.1, 0], [r * 1.13, 0.14], [r, 0.3], [r * 1.05, h * 0.5], [r, h - r * 0.55]];
                 for (let i = 1; i <= 5; i++) { const t = i / 5 * Math.PI / 2; perfil.push([Math.max(0.001, r * Math.cos(t)), h - r * 0.55 + r * 0.55 * Math.sin(t)]); }
                 peca(new THREE.LatheGeometry(perfil.map(q => new THREE.Vector2(q[0], q[1])), 20), cor, x, 0, z);
-                [0.34, h - r * 0.55].forEach(y => peca(new THREE.TorusGeometry(r + 0.01, 0.035, 6, 24), PRETO, x, y, z).rotation.x = Math.PI / 2);
+                [0.34, h - r * 0.55].forEach(y => peca(new THREE.TorusGeometry(r + 0.01, 0.035, 4, 16), PRETO, x, y, z).rotation.x = Math.PI / 2);
                 peca(new THREE.CylinderGeometry(r * 1.06, r * 1.06, 0.3, 20, 1, true), BRANCO, x, h * 0.55, z);
                 peca(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 8), PRETO, x, h + 0.02, z); // válvula
                 [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dz]) => amarra(x + dx * r, z + dz * r, dx, dz));
@@ -9932,7 +9950,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
                     const ponta = peca(new THREE.SphereGeometry(r, 20, 10), cor, ...em(l * reto / 2));
                     ponta.scale.set(emX ? 0.7 : 1, 1, emX ? 1 : 0.7);
                 });
-                for (let i = 0; i <= gomos; i++) peca(new THREE.TorusGeometry(r + 0.005, 0.035, 6, 24), PRETO, ...em(-reto / 2 + i * g)).rotation.y = emX ? Math.PI / 2 : 0;
+                for (let i = 0; i <= gomos; i++) peca(new THREE.TorusGeometry(r + 0.005, 0.035, 4, 16), PRETO, ...em(-reto / 2 + i * g)).rotation.y = emX ? Math.PI / 2 : 0;
                 vira(peca(new THREE.CylinderGeometry(r + 0.012, r + 0.012, g * 0.4, 20, 1, true), BRANCO, x, y, z));
             };
             const barreira = (x, z, comp, r, cor) => { // dois tubos empilhados
@@ -9978,7 +9996,7 @@ semEstouro.add(m); m.onBeforeCompile = travaBrilho; m.needsUpdate = true;
         function juntaPecas(pecas) { // uma malha por cor: poucos desenhos em vez de um por peça
             const grupos = new Map();
             pecas.forEach(m => {
-                const chave = m.material.uuid + m.castShadow;
+                const chave = m.material.uuid + m.castShadow + Math.round((m.position.z - ARENA.z) / 27); // por região: o que está fora da tela não é desenhado
                 if (!grupos.has(chave)) grupos.set(chave, []);
                 grupos.get(chave).push(m);
             });
